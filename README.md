@@ -10,9 +10,13 @@
 
 תודה גם למפתחי [Mapsi](https://github.com/MeiriZon/mapsi-data) על הנגשת המידע והמקורות.
 
-## גרסה 1.1.0
+## גרסה 1.1.1
 
-[הורדת קובץ APK](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/download/v1.1.0/nekudot-iniyan-1.1.0.apk) · [כל קובצי הגרסה](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/tag/v1.1.0) · [דוח נתונים לפי יישוב וקטגוריה](reports/1.1.0.json)
+[הורדת קובץ APK](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/download/v1.1.1/nekudot-iniyan-1.1.1.apk) · [המהדורה האחרונה](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/latest) · [דוח נתונים לפי יישוב וקטגוריה](reports/1.1.1.json)
+
+קובץ APK אחד מתאים לאנדרואיד 4.4 ומעלה. בגרסה 1.1.1 נשמרו כל המקומות, מספרי הטלפון ומזהי המועדפים מגרסה 1.1.0. במכשירים ותיקים יש אייקונים חלופיים ומשוב לחיצה פשוט. במכשירים חדשים נשמרים האייקונים הווקטוריים ואפקט הלחיצה.
+
+בהפעלה הראשונה אחרי העדכון האפליקציה מעתיקה למכשיר מסד נתונים בגודל כ־147 מ״ב. החיפוש עובד ללא חיבור לרשת. במכשירים מתחת לאנדרואיד 6 הרשאות המיקום מוצגות בזמן ההתקנה.
 
 | נתון | בגרסה המקורית | בגרסה הארצית |
 |---|---:|---:|
@@ -62,7 +66,8 @@ mkdir -p build
 python3 pipeline/download.py data
 python3 pipeline/build_db.py --mapsi data/mapsi.db --out build/original.db --report build/original.json
 python3 pipeline/national.py --base build/original.db --data data --mapsi --out build/national
-cp -n build/national/poi.db build/national/db_version.txt app/assets/
+python3 pipeline/kitkat_index.py build/national/poi.db app/assets/poi.db
+python3 tests/test_kitkat.py
 chmod +x tools/kotlinc.sh
 python3 tests/test_directory.py
 sh tests/run_all.sh
@@ -73,4 +78,6 @@ sh tools/build.sh
 
 יש לכוון את `UPLOADS` לתיקיית כלי הבנייה המפורטים בראש [סקריפט הבנייה](tools/build.sh), כולל `android.jar` ו־Kotlin, ואת `ANNOTATIONS_JAR` לקובץ המתאים. יש להתקין גם `apksigner` ו־`zipalign`. לחתימה מקומית הגדירו `KEYSTORE`, ‏`STORE_PASS` ו־`KEY_PASS` בסביבה המקומית. אין לשמור מפתחות וסיסמאות במאגר.
 
-גרסת ההפצה נבנתה ב־Windows עם Kotlin 2.0.21. דרישת המינימום היא Android 7.0. עברו 46 בדיקות מנוע, 5 בדיקות סינון כפילויות ובדיקות חיפוש ארציות. נרמול 294,274 מחרוזות נבדק ללא פערים בין Kotlin ל־Python. הממשק לא נבדק במכשיר או באמולטור.
+גרסת ההפצה נבנתה ב־Windows עם Kotlin 2.0.21. דרישת המינימום היא Android 4.4 (API 19). עברו 46 בדיקות מנוע, 5 בדיקות סינון כפילויות ובדיקות חיפוש ארציות. נרמול 294,274 מחרוזות נבדק ללא פערים בין Kotlin ל־Python. בדיקות מנוע החיפוש הורצו גם מול SQLite 3.7.11 שנבנה מ[קוד המקור של Android 4.4.4](https://android.googlesource.com/platform/external/sqlite/+/android-4.4.4_r2/dist/). החתימות v1, v2 ו־v3 אומתו. הממשק וההתקנה לא נבדקו במכשיר או באמולטור.
+
+האינדקס החדש משתמש ב־FTS4 עם simple במקום unicode61. נרמול התווים מתבצע בהכנת המסד ובצד החיפוש. אפשר לבדוק את שימור הנתונים ואת תוצאות החיפוש מול גרסה 1.1.0 באמצעות `python3 tests/test_kitkat.py path/to/old/poi.db`.

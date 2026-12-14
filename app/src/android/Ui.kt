@@ -2,13 +2,11 @@ package il.nekudot.app
 
 import android.app.Dialog
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -91,12 +89,7 @@ fun shape(color: Int, radius: Float = 0f, stroke: Int = 0, strokeW: Int = 0, ova
 }
 
 fun ripple(base: Drawable?, radius: Float = 0f, oval: Boolean = false): Drawable {
-    val mask = GradientDrawable()
-    if (oval) mask.shape = GradientDrawable.OVAL
-    mask.setColor(Color.WHITE)
-    mask.cornerRadius = radius
-    val c = if (Theme.p.dark) 0x33FFFFFF else 0x1F000000
-    return RippleDrawable(ColorStateList.valueOf(c), base, mask)
+    return Compat.pressed(base, radius, oval)
 }
 
 /** rounded, pressable surface */
@@ -125,16 +118,16 @@ fun Context.tv(text: CharSequence?, sp: Float = 14f, color: Int = Theme.p.text, 
 object Icons {
     private val ids = HashMap<String, Int>()
     fun id(ctx: Context, key: String): Int = ids.getOrPut(key) {
-        var i = ctx.resources.getIdentifier("ic_" + key.replace('-', '_'), "drawable", ctx.packageName)
-        if (i == 0) i = ctx.resources.getIdentifier("ic_pin", "drawable", ctx.packageName)
+        val prefix = if (Compat.modern) "ic_" else "legacy_ic_"
+        var i = ctx.resources.getIdentifier(prefix + key.replace('-', '_'), "drawable", ctx.packageName)
+        if (i == 0) i = ctx.resources.getIdentifier(prefix + "pin", "drawable", ctx.packageName)
         i
     }
 }
 
 fun Context.iconDrawable(key: String, tint: Int): Drawable? {
-    val d = try { getDrawable(Icons.id(this, key))?.mutate() } catch (t: Throwable) { null }
-    d?.setTint(tint)
-    return d
+    return try { Compat.drawable(this, Icons.id(this, key), tint) }
+    catch (_: android.content.res.Resources.NotFoundException) { null }
 }
 
 fun Context.iconView(key: String, sizeDp: Int, tint: Int): ImageView {
@@ -279,7 +272,7 @@ class MaxHeightFrame(ctx: Context, private val maxPx: Int) : FrameLayout(ctx) {
 }
 
 /** modal bottom sheet with a title and scrollable content */
-class Sheet(private val ctx: Context, title: String) : Dialog(ctx, android.R.style.Theme_Material_Dialog_NoActionBar) {
+class Sheet(private val ctx: Context, title: String) : Dialog(ctx, Compat.dialogTheme) {
     val content: LinearLayout = ctx.col(0)
 
     init {

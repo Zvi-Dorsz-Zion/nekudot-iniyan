@@ -231,9 +231,7 @@ object Locator {
     private const val COARSE = Manifest.permission.ACCESS_COARSE_LOCATION
 
     fun has(ctx: Context): Boolean =
-        ctx.checkSelfPermission(FINE) == PackageManager.PERMISSION_GRANTED || ctx.checkSelfPermission(COARSE) == PackageManager.PERMISSION_GRANTED
-
-    fun request(act: Activity) { act.requestPermissions(arrayOf(FINE, COARSE), REQ) }
+        ctx.checkPermission(FINE, android.os.Process.myPid(), android.os.Process.myUid()) == PackageManager.PERMISSION_GRANTED || ctx.checkPermission(COARSE, android.os.Process.myPid(), android.os.Process.myUid()) == PackageManager.PERMISSION_GRANTED
 
     /** best-effort position; the callback always runs on the main thread (null = unavailable) */
     fun refresh(ctx: Context, cb: (LatLng?) -> Unit) {

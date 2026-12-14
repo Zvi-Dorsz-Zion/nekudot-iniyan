@@ -117,14 +117,7 @@ class MainActivity : Activity() {
         val dark = isDark()
         Theme.p = if (dark) Theme.night else Theme.light
         val p = Theme.p
-        window.statusBarColor = p.bg
-        window.navigationBarColor = p.bg
-        var flags = window.decorView.systemUiVisibility
-        flags = if (dark) flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv() else flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        if (Build.VERSION.SDK_INT >= 26) {
-            flags = if (dark) flags and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv() else flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        }
-        window.decorView.systemUiVisibility = flags
+        if (Compat.modern) Api21.bars(window, p)
         host.setBackgroundColor(p.bg)
     }
 
@@ -213,9 +206,12 @@ class MainActivity : Activity() {
     fun withLocation(then: (LatLng?) -> Unit) {
         if (Locator.has(this)) {
             Locator.refresh(this) { then(it) }
-        } else {
+        } else if (Build.VERSION.SDK_INT >= 23) {
             pendingLocation = then
-            Locator.request(this)
+            Api23.request(this)
+        } else {
+            Actions.toast(this, "אין הרשאת מיקום. אפשר לבחור יישוב ידנית")
+            then(null)
         }
     }
 

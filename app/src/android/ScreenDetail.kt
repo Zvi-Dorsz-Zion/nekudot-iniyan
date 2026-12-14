@@ -217,8 +217,7 @@ class DetailScreen(private val poiId: Int) : Screen() {
             map.onClick = { a.nav.push(MapScreen(listOf(poi) + similar.map { it.poi }, poi, poi.name)) }
             val frame = FrameLayout(a)
             frame.background = shape(p.surface2, a.dp(14).toFloat())
-            frame.clipToOutline = true
-            frame.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            if (Compat.modern) Api21.clip(frame)
             frame.addView(map, FrameLayout.LayoutParams(MATCH, MATCH))
             c.addView(frame, lp(MATCH, a.dp(180)))
             c.addView(a.tv("מפת נקודות לא־מקוונת (ללא רקע מפה). לניווט מלא בחרו ״ניווט״.", 12f, p.muted), lp().margins(top = a.dp(8)))

@@ -62,7 +62,7 @@ class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus)
             first = false
             val b = 1L shl a.bit
             when (a.kind) {
-                Alt.FTS -> { sb.append("SELECT docid AS d, $gi AS g, ${a.w} AS w, $b AS b FROM fts WHERE fts MATCH ?"); args.add(a.fts!!) }
+                Alt.FTS -> { sb.append("SELECT docid AS d, $gi AS g, ${a.w} AS w, $b AS b FROM fts WHERE fts MATCH ?"); args.add(Text.ftsKey(a.fts!!)) }
                 Alt.CAT -> sb.append("SELECT id AS d, $gi AS g, ${a.w} AS w, $b AS b FROM poi WHERE cat_id = ${a.catId}")
                 else -> { sb.append("SELECT id AS d, $gi AS g, ${a.w} AS w, $b AS b FROM poi WHERE cat_id = ${a.catId} AND sub = ?"); args.add(a.sub!!) }
             }
@@ -339,7 +339,7 @@ class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus)
                 parts.add(if (i == toks.size - 1) "n:$k*" else "n:$k")
             }
             if (parts.isNotEmpty()) {
-                val args = arrayListOf(parts.joinToString(" "))
+                val args = arrayListOf(Text.ftsKey(parts.joinToString(" ")))
                 val sql = "SELECT p.id, p.name, p.sub, p.cat_id, p.city_id FROM fts JOIN poi p ON p.id = fts.docid WHERE fts MATCH ?" +
                     (if (f.cityId != 0) " AND p.city_id = ${f.cityId}" else "") + " ORDER BY fts.docid LIMIT 5"
                 for (r in db.query(sql, args.toTypedArray())) {

@@ -51,6 +51,13 @@ object Text {
         return sb.toString()
     }
 
+    // FTS4 simple is available on Android 4.4. Keep the Hebrew/ASCII path allocation-free.
+    fun ftsKey(text: String): String {
+        if (text.all { it.code < 128 || it in 'א'..'ת' }) return text
+        return Normalizer.normalize(text.lowercase(java.util.Locale.ROOT), Normalizer.Form.NFD)
+            .filterNot { it.code in 0x300..0x36f }
+    }
+
     fun tokens(norm: String): List<String> = if (norm.isEmpty()) emptyList() else norm.split(' ')
 
     fun hasHebrew(t: String): Boolean {

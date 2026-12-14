@@ -70,7 +70,7 @@ fun MainActivity.cityList(selected: Int, region: String?, areas: Boolean, pick: 
 }
 
 fun MainActivity.showCities(selected: Int, region: String?, areas: Boolean, pick: (Int, String?) -> Unit) {
-    val dialog = Dialog(this, android.R.style.Theme_Material_Dialog_NoActionBar)
+    val dialog = Dialog(this, Compat.dialogTheme)
     val box = col(0)
     box.layoutDirection = View.LAYOUT_DIRECTION_RTL
     box.setBackgroundColor(Theme.p.bg)

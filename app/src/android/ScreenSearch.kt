@@ -392,7 +392,7 @@ class SearchScreen(
         if (on) {
             if (spinner == null) {
                 val pb = ProgressBar(act)
-                pb.indeterminateTintList = android.content.res.ColorStateList.valueOf(Theme.p.primary)
+                Compat.tintSpinner(pb, Theme.p.primary)
                 holder.addView(pb, FrameLayout.LayoutParams(act.dp(36), act.dp(36), Gravity.CENTER))
                 spinner = pb
             }
