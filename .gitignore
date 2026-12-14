@@ -1,0 +1,15 @@
+/build/
+/data/
+/private/
+*.apk
+*.jks
+*.keystore
+*.p12
+*.pem
+*.idsig
+*.db
+*.sqlite
+__pycache__/
+tests/golden.tsv
+local.properties
+.env*
