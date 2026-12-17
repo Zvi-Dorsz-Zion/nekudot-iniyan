@@ -69,6 +69,7 @@ private class PoiHolder(val act: MainActivity) {
         name.text = p.name
         val cat = App.catName(p.catId) ?: ""
         val sb = StringBuilder(cat)
+        if (App.engine.kashrut.get(p) != null) sb.append(" · פרטי כשרות בכרטיס")
         if (p.sub != null && p.sub != cat) sb.append(" · ").append(p.sub)
         if (withDistance && h.distM >= 0) sb.append(" · ").append(Geo.formatDistance(h.distM))
         meta.text = sb.toString()
@@ -505,12 +506,15 @@ class SearchScreen(
         if (ip.nearMe) sb.append(" · לפי מרחק")
         if (ip.phone != null) sb.append(" · חיפוש לפי מספר טלפון")
         if (ip.fuzzy) sb.append(" · כולל תוצאות לפי כתיב דומה")
+        val applied = App.engine.kashrut.interpret(query, filters.kosher).second
+        if (applied.active) sb.append(" · ").append(applied.summary())
         info.text = sb.toString()
         afterResults()
     }
 
     private fun describeFilters(): String {
         val parts = ArrayList<String>()
+        if (filters.kosher.active) parts.add(filters.kosher.summary())
         App.catalog.cityById[filters.cityId]?.let { parts.add(it.name) } ?: filters.region?.let { parts.add("אזור $it") }
         if (filters.sub != null) parts.add(filters.sub!!) else if (filters.catId != 0) App.catName(filters.catId)?.let { parts.add(it) }
         else if (filters.grpId != 0) App.catName(filters.grpId)?.let { parts.add(it) }
@@ -521,7 +525,7 @@ class SearchScreen(
     private fun afterResults() {
         clearEmpty()
         if (items.isEmpty()) {
-            val e = act.emptyState("search", "לא נמצאו תוצאות", "נסו מילה אחרת, בדקו את הכתיב או הסירו מסננים")
+            val e = act.emptyState("search", "לא נמצאו תוצאות", if (App.engine.kashrut.interpret(query, filters.kosher).second.active) "הכיסוי חלקי. נסו להסיר מסנן כשרות או להרחיב את אזור החיפוש" else "נסו מילה אחרת, בדקו את הכתיב או הסירו מסננים")
             if (!filters.isEmpty) {
                 e.addView(act.chip("נקה את כל המסננים", true) { filters = Filters(); runSearch() }, lp(WRAP, WRAP).margins(top = act.dp(16)))
             }
@@ -556,6 +560,7 @@ class SearchScreen(
         add(a.chip(catLabel, filters.catId != 0 || filters.grpId != 0, "grid") { pickGroup() })
         val sortLabel = when (sort) { Sort.RELEVANCE -> "רלוונטיות"; Sort.DISTANCE -> "מרחק"; Sort.NAME -> "שם" }
         add(a.chip("מיון: $sortLabel", sort != Sort.RELEVANCE, "sort") { pickSort() })
+        add(a.chip("כשרות", filters.kosher.active) { kosherFilters() })
         val extras = (if (filters.hasPhone) 1 else 0) + (if (filters.radiusKm > 0) 1 else 0) + (if (filters.sub != null) 1 else 0)
         add(a.chip(if (extras > 0) "סינון ($extras)" else "סינון נוסף", extras > 0, "sliders") { moreFilters() })
         if (!filters.isEmpty) add(a.chip("נקה", false, "close") { filters = Filters(); runSearch() })
@@ -608,11 +613,47 @@ class SearchScreen(
         s.show()
     }
 
+    private fun kosherFilters() {
+        val a = act
+        val sheet = Sheet(a, "סינון כשרות")
+        val f = filters.kosher
+        fun choose(value: il.nekudot.core.KosherFilter) {
+            sheet.dismiss()
+            apply(filters.copy(kosher = value))
+        }
+        sheet.label("הכיסוי חלקי. יש לבדוק את התעודה בסניף. סינון לפי תאריך מבוסס על נתוני המקור ושעון המכשיר.")
+        val options = sheet.flow()
+        options.addView(a.chip("תעודה עם תוקף שטרם חלף", f.dated) { choose(f.copy(dated = !f.dated)) })
+        options.addView(a.chip("ניקוי מסנני כשרות", false) { choose(il.nekudot.core.KosherFilter()) })
+        sheet.label("רמת כשרות")
+        val levels = sheet.flow()
+        for (x in listOf("רגיל","מהדרין")) levels.addView(a.chip(x, f.level == x) {
+            choose(f.copy(level = if (f.level == x) "" else x))
+        })
+
+        val types = sheet.flow()
+        for (x in listOf("בשרי","חלבי","פרווה")) types.addView(a.chip(x, f.type == x) {
+            choose(f.copy(type = if (f.type == x) "" else x))
+        })
+        sheet.label("כשרות מטעם · לפי דיווח המקור, ללא תאריך תוקף")
+        val bodies = sheet.flow()
+        for (x in App.engine.kashrut.bodies) {
+            bodies.addView(a.chip(x, f.body == x) { choose(f.copy(body = if (f.body == x) "" else x)) })
+        }
+        sheet.label("מקור המידע · בלי סינון תאריך נכללים גם רישומים ללא תאריך תוקף")
+        val sources = sheet.flow()
+        for (x in App.engine.kashrut.sources) sources.addView(a.chip(x, f.source == x) {
+            choose(f.copy(source = if (f.source == x) "" else x))
+        })
+        sheet.show()
+    }
+
     private fun moreFilters() {
         val a = act
         val p = Theme.p
         val s = Sheet(a, "סינון נוסף")
         s.label("אפשרויות")
+        s.flow().addView(a.chip("סינון כשרות", filters.kosher.active) { s.dismiss(); kosherFilters() })
         val f1 = s.flow()
         f1.addView(a.chip("רק עם טלפון", filters.hasPhone, "phone_call") { s.dismiss(); apply(filters.copy(hasPhone = !filters.hasPhone)) })
         s.label("מרחק ממני")

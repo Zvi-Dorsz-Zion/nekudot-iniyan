@@ -3,7 +3,7 @@ package il.nekudot.core
 import java.util.Locale
 
 /** Local search engine: FTS4 retrieval over groups of alternatives, then re-ranking in Kotlin. No network, no server. */
-class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus) {
+class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus, val kashrut: Kashrut = Kashrut()) {
     private val analyzer = Analyzer(catalog, th)
 
     companion object {
@@ -37,6 +37,7 @@ class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus)
         if (f.grpId != 0) sb.append(" AND p.grp_id = ").append(f.grpId)
         if (f.sub != null) { sb.append(" AND p.sub = ?"); args.add(f.sub) }
         if (f.region != null) { sb.append(" AND p.city_id IN (SELECT id FROM city WHERE region = ?)"); args.add(f.region) }
+        sb.append(kashrut.condition(f.kosher))
         if (f.hasPhone) sb.append(" AND p.phone1 IS NOT NULL")
         if (f.radiusKm > 0 && loc != null) {
             val b = Geo.box(loc.lat, loc.lng, f.radiusKm)
@@ -212,9 +213,17 @@ class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus)
     // ------------------------------------------------------------------------------------------------ public API
     fun search(query: String, f: Filters, loc: LatLng?, sort: Sort, limit: Int = 300): SearchResult {
         val t0 = System.nanoTime()
-        val an = analyzer.analyze(query)
+        val (cleanQuery, requested) = kashrut.interpret(query, f.kosher)
+        val an = analyzer.analyze(cleanQuery)
         val cityId = if (an.cityId != 0) an.cityId else f.cityId
-        val ff = f.copy(cityId = cityId, region = if (an.cityId != 0) null else f.region)
+        // Broad concept expansion must not turn a restaurant request into a grocery list.
+        val mealCategory = if (requested.active && f.catId == 0) when (cleanQuery.substringBefore(' ')) {
+            "מסעדות" -> 14
+            "פיצה", "פיצות", "פיצריה", "פיצריות" -> 15
+            "מאפיה", "מאפייה", "מאפיות" -> 17
+            else -> 0
+        } else f.catId
+        val ff = f.copy(catId = mealCategory, kosher = requested, cityId = cityId, region = if (an.cityId != 0) null else f.region)
         val nearMe = an.nearMe && loc != null
         val effSort = if (nearMe && sort == Sort.RELEVANCE) Sort.DISTANCE else sort
         fun interp(fuzzy: Boolean) = Interpretation(cityId, catalog.cityById[cityId]?.name, an.catNames, nearMe, an.phone, fuzzy, an.tokens)
@@ -300,6 +309,7 @@ class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus)
         val out = ArrayList<Hit>()
         for ((id, rk) in best) {
             val p = pois[id] ?: continue
+            if (f.kosher.active && kashrut.get(p)?.matches(f.kosher, Kashrut.day()) != true) continue
             if (f.cityId != 0 && p.cityId != f.cityId) continue
             if (f.catId != 0 && p.catId != f.catId) continue
             if (f.grpId != 0 && p.grpId != f.grpId) continue
@@ -317,6 +327,7 @@ class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus)
     }
 
     fun suggest(text: String, f: Filters, limit: Int = 9, loc: LatLng? = null): List<Suggestion> {
+        if (kashrut.interpret(text, f.kosher).second != f.kosher) return emptyList()
         val norm = Text.normalize(text)
         if (norm.isEmpty()) return emptyList()
         val toks = Text.tokens(norm)

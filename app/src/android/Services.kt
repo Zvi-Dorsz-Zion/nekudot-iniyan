@@ -188,7 +188,15 @@ object App {
         val sql = AndroidSql(db)
         val th = Thesaurus.parse(ctx.assets.open("thesaurus.txt").bufferedReader(Charsets.UTF_8).use { it.readText() })
         catalog = Engine.loadCatalog(sql)
-        engine = Engine(sql, catalog, th)
+        val directory = ctx.assets.open("kashrut.tsv").bufferedReader(Charsets.UTF_8).use {
+            il.nekudot.core.Kashrut.parse(it.readText())
+        }
+        val base = Engine(sql, catalog, th)
+        val places = base.poisByIds(directory.records.keys.toList())
+        val linked = directory.records.filter { (id, entry) ->
+            places[id]?.let { directory.get(it) == entry } == true
+        }
+        engine = Engine(sql, catalog, th, il.nekudot.core.Kashrut(linked))
         poiCount = engine.meta("poi_count")?.toIntOrNull() ?: 0
         builtAt = engine.meta("built_at") ?: ""
         attribution = engine.meta("attribution") ?: ""

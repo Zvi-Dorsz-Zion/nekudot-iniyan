@@ -163,6 +163,31 @@ class DetailScreen(private val poiId: Int) : Screen() {
             }
         }
 
+        if (poi.grpId == 1) {
+            val c = card("מידע על כשרות")
+            val entry = App.engine.kashrut.get(poi)
+            if (entry == null) {
+                c.addView(a.tv("אין מידע על כשרות הסניף במאגר", 14f, p.muted))
+            } else {
+                val day = il.nekudot.core.Kashrut.day()
+                for (record in entry.entries()) {
+                    val date = il.nekudot.core.Kashrut.display(record.until)
+                    val status = record.status(day) + if (date.isEmpty()) "" else " " + date
+                    c.addView(a.tv(status, 15f, p.text, 1))
+                    if (record.body.isNotEmpty()) c.addView(a.tv("כשרות מטעם " + record.body, 15f, p.text, 1))
+                    if (record.description().isNotBlank()) c.addView(a.tv(record.description(), 16f, p.text, 1), lp().margins(top = a.dp(5)))
+                    if (record.source.isNotBlank()) c.addView(a.tv("מקור · " + record.source + " · צילום מ־" +
+                        il.nekudot.core.Kashrut.display(record.checked), 13f, p.muted), lp().margins(top = a.dp(5)))
+
+                    if (record.url.isNotBlank()) c.addView(a.chip("למקור באינטרנט", false, "external") {
+                        Actions.openUrl(a, record.url)
+                    }, lp(WRAP, WRAP).margins(top = a.dp(6), bottom = a.dp(10)))
+                    if (record.supplement != null) c.addView(a.divider())
+                }
+                c.addView(a.tv("כל תאריך מתייחס רק לרישום שלצידו. המידע אינו מתעדכן בזמן אמת. יש לבדוק את התעודה בסניף ואת היקף הכיסוי שלה.", 13f, p.muted), lp().margins(top = a.dp(6)))
+            }
+        }
+
         // ---- address
         run {
             val c = card("כתובת")

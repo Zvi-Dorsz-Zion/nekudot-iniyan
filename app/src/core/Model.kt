@@ -22,12 +22,12 @@ class LatLng(val lat: Double, val lng: Double)
 
 class Filters(
     val cityId: Int = 0, val catId: Int = 0, val grpId: Int = 0, val sub: String? = null,
-    val hasPhone: Boolean = false, val radiusKm: Double = 0.0, val region: String? = null
+    val hasPhone: Boolean = false, val radiusKm: Double = 0.0, val region: String? = null, val kosher: KosherFilter = KosherFilter()
 ) {
     fun copy(cityId: Int = this.cityId, catId: Int = this.catId, grpId: Int = this.grpId, sub: String? = this.sub,
-             hasPhone: Boolean = this.hasPhone, radiusKm: Double = this.radiusKm, region: String? = this.region) =
-        Filters(cityId, catId, grpId, sub, hasPhone, radiusKm, region)
-    val isEmpty get() = cityId == 0 && catId == 0 && grpId == 0 && sub == null && !hasPhone && radiusKm == 0.0 && region == null
+             hasPhone: Boolean = this.hasPhone, radiusKm: Double = this.radiusKm, region: String? = this.region, kosher: KosherFilter = this.kosher) =
+        Filters(cityId, catId, grpId, sub, hasPhone, radiusKm, region, kosher)
+    val isEmpty get() = cityId == 0 && catId == 0 && grpId == 0 && sub == null && !hasPhone && radiusKm == 0.0 && region == null && !kosher.active
 }
 
 class Hit(val poi: Poi, val score: Double, val distM: Double)
