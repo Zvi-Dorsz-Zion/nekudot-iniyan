@@ -25,7 +25,7 @@ class AssistantProvider : ContentProvider() {
         try {
             if (callingPackage != "il.ozerishi") return reply(error = "denied")
             if (method == "info") return reply(JSONObject()
-                .put("name", "נקודות עניין").put("version", "1.1.4")
+                .put("name", "נקודות עניין").put("version", "1.1.5")
                 .put("domains", JSONArray().put("poi"))
                 .put("triggers", JSONArray().put("איפה יש").put("איפה נמצא").put("איפה אפשר לקנות"))
                 .put("examples", JSONArray().put("איפה יש פיצה בבני ברק"))

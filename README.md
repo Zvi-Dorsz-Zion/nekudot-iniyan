@@ -10,9 +10,17 @@
 
 תודה גם למפתחי [Mapsi](https://github.com/MeiriZon/mapsi-data) על הנגשת המידע והמקורות.
 
-## גרסה 1.1.4
+## גרסה 1.1.5
 
-[הורדת קובץ APK](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/download/v1.1.4/nekudot-iniyan-1.1.4.apk) · [המהדורה האחרונה](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/latest) · [דוח נתונים לפי יישוב וקטגוריה](reports/1.1.2.json)
+[הורדת קובץ APK](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/download/v1.1.5/nekudot-iniyan-1.1.5.apk) · [המהדורה האחרונה](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/latest) · [דוח נתונים לפי יישוב וקטגוריה](reports/1.1.2.json)
+
+תוקנה תקלה בגרסאות 1.1.3 ו־1.1.4 שמנעה את פתיחת דף העסק בלחיצה על שורה עם כפתור חיוג.
+
+לחיצה על שם העסק או על גוף השורה פותחת את הפרטים המלאים. לחיצה על סמל הטלפון פותחת את החייגן.
+
+מאגר העסקים ונתוני הכשרות זהים לגרסה 1.1.4.
+
+## גרסה 1.1.4
 
 מידע על כשרות נוסף ל־603 עסקים ב־65 יישובים. רשימת העסקים נשארה ללא שינוי.
 

@@ -92,7 +92,16 @@ class PoiAdapter(private val act: MainActivity, var items: List<Hit>, var withDi
     override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
         val h: PoiHolder
         val v: View
-        if (convertView == null) { h = PoiHolder(act); v = h.root; v.tag = h } else { v = convertView; h = v.tag as PoiHolder }
+        if (convertView == null) {
+            h = PoiHolder(act)
+            v = h.root
+            // Keep ListView selection on the row. The phone button still handles direct taps.
+            v.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            v.tag = h
+        } else {
+            v = convertView
+            h = v.tag as PoiHolder
+        }
         h.bind(items[position], withDistance)
         return v
     }
