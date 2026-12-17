@@ -109,7 +109,8 @@ fun MainActivity.styledList(): ListView {
     val l = ListView(this)
     l.divider = null
     l.dividerHeight = 0
-    l.selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+    l.setDrawSelectorOnTop(true)
+    l.selector = shape(0x224488FF, dp(9).toFloat(), if (Theme.p.dark) 0xFFFFCC55.toInt() else 0xFF2262D3.toInt(), dp(3))
     l.overScrollMode = View.OVER_SCROLL_NEVER
     l.isVerticalScrollBarEnabled = false
     l.clipToPadding = false
@@ -137,6 +138,7 @@ fun MainActivity.optionRow(s: Sheet, label: String, count: Int?, selected: Boole
     r.addView(tv(label, 15f, if (selected) p.primary else p.text, if (selected) 1 else 0), lp(0, WRAP, 1f))
     if (count != null) r.addView(tv(count.toString(), 13f, p.muted), lp(WRAP, WRAP).margins(start = dp(8)))
     if (selected) r.addView(iconView("check", 18, p.primary), lp(dp(18), dp(18)).margins(start = dp(8)))
+    r.keyTarget()
     r.setOnClickListener { s.dismiss(); onClick() }
     s.content.addView(r, lp().margins(top = dp(6)))
 }
@@ -261,6 +263,22 @@ class SearchScreen(
                 App.main.postDelayed(typing, 90)
             }
         })
+        input.setOnKeyListener { _, code, event ->
+            when (code) {
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) submit(input.text.toString())
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (event.action == KeyEvent.ACTION_DOWN && panelOpen && panel.count > 0) {
+                        panel.requestFocus()
+                        panel.setSelection(0)
+                        true
+                    } else false
+                }
+                else -> false
+            }
+        }
         input.setOnEditorActionListener { _, id, e ->
             if (id == EditorInfo.IME_ACTION_SEARCH || (e != null && e.keyCode == KeyEvent.KEYCODE_ENTER && e.action == KeyEvent.ACTION_DOWN)) {
                 submit(input.text.toString()); true
@@ -273,7 +291,7 @@ class SearchScreen(
 
     override fun onShown() {
         if (items.isEmpty() && !panelOpen) {
-            if (focus && query.isEmpty() && filters.isEmpty) {
+            if (focus && query.isEmpty()) {
                 openPanel(); requestSuggestions(); input.postDelayed({ act.showKeyboard(input) }, 220)
             } else runSearch()
         } else if (items.isNotEmpty()) adapter.notifyDataSetChanged()
@@ -303,7 +321,9 @@ class SearchScreen(
     private fun requestSuggestions() {
         val text = input.text.toString()
         val f = filters
+        if (!panelOpen) return
         if (text.trim().isEmpty()) {
+            ++generation
             sugItems.clear()
             recents.clear()
             recents.addAll(App.user.recentSearches(8))
@@ -315,10 +335,12 @@ class SearchScreen(
         }
         val gen = ++generation
         App.bg.execute {
-            val res = try { App.engine.suggest(text, f) } catch (t: Throwable) { emptyList() }
+            val res = try { App.engine.suggest(text, f, loc = App.loc) } catch (t: Throwable) { emptyList() }
             App.main.post {
                 if (gen == generation && panelOpen) {
-                    sugItems.clear(); sugItems.addAll(res)
+                    sugItems.clear()
+                    sugItems.add(Suggestion(text.trim(), 11, 0, "חיפוש בכל התוצאות המתאימות"))
+                    sugItems.addAll(res)
                     (panel.adapter as BaseAdapter).notifyDataSetChanged()
                 }
             }
@@ -380,6 +402,7 @@ class SearchScreen(
 
     // ------------------------------------------------------------------------------------ running searches
     private fun submit(q: String, record: Boolean = true) {
+        App.main.removeCallbacks(typing)
         query = q.trim()
         setText(query)
         act.hideKeyboard()
@@ -455,6 +478,7 @@ class SearchScreen(
         adapter.withDistance = App.loc != null
         adapter.notifyDataSetChanged()
         list.setSelection(0)
+        if (!list.isInTouchMode && items.isNotEmpty()) list.requestFocus()
     }
 
     private fun showBrowse(hits: List<Hit>, n: Int) {
@@ -540,7 +564,7 @@ class SearchScreen(
     private fun apply(f: Filters = filters, s: Sort = sort) {
         filters = f
         sort = s
-        runSearch()
+        submit(input.text.toString(), record = false)
     }
 
     private fun pickCity() {

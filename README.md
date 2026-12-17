@@ -10,9 +10,11 @@
 
 תודה גם למפתחי [Mapsi](https://github.com/MeiriZon/mapsi-data) על הנגשת המידע והמקורות.
 
-## גרסה 1.1.2
+## גרסה 1.1.3
 
-[הורדת קובץ APK](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/download/v1.1.2/nekudot-iniyan-1.1.2.apk) · [המהדורה האחרונה](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/latest) · [דוח נתונים לפי יישוב וקטגוריה](reports/1.1.2.json)
+[הורדת קובץ APK](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/download/v1.1.3/nekudot-iniyan-1.1.3.apk) · [המהדורה האחרונה](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/latest) · [דוח נתונים לפי יישוב וקטגוריה](reports/1.1.2.json)
+
+בגרסה 1.1.3 נוספו ניווט במקשים, שיפורי חיפוש, הצגת מרחק וכיוון וחיבור לעוזר אישי. המאגר ודוח הנתונים זהים לגרסה 1.1.2.
 
 קובץ APK אחד מתאים לאנדרואיד 4.4 ומעלה. בגרסה 1.1.2 נוספו 61 עסקים ו־54 מספרים ייחודיים לעומת גרסה 1.1.1. אוחדו 27 זוגות כפולים. ייתכן שיהיה צורך לשמור מחדש מועדפים של רשומות שאוחדו. במכשירים ותיקים יש אייקונים חלופיים ומשוב לחיצה פשוט. במכשירים חדשים נשמרים האייקונים הווקטוריים ואפקט הלחיצה.
 

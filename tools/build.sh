@@ -15,8 +15,8 @@ AAPT2_JAR=$UP/aapt2-8_2_0-10154469-linux.jar
 ANN=${ANNOTATIONS_JAR:-/usr/share/java/org.jetbrains.annotations-java8.jar}
 mkdir -p "$ROOT/build"
 B=$(mktemp -d "$ROOT/build/apk.XXXXXX")
-VERSION_NAME=${VERSION_NAME:-1.1.2}
-VERSION_CODE=${VERSION_CODE:-4}
+VERSION_NAME=${VERSION_NAME:-1.1.3}
+VERSION_CODE=${VERSION_CODE:-5}
 mkdir -p "$B/tools" "$B/classes" "$B/dex"
 
 echo "== 0. assets: version stamp of the data database"

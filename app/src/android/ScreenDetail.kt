@@ -126,6 +126,7 @@ class DetailScreen(private val poiId: Int) : Screen() {
             circle.addView(a.iconView(icon, 24, fg), FrameLayout.LayoutParams(a.dp(24), a.dp(24), Gravity.CENTER))
             circle.contentDescription = label
             circle.isClickable = true
+            circle.keyTarget()
             circle.setOnClickListener { go(circle) }
             c.addView(circle, lp(a.dp(56), a.dp(56)))
             c.addView(a.tv(label, 12f, p.text, 1, 1).also { it.gravity = Gravity.CENTER }, lp().margins(top = a.dp(6)))
@@ -137,6 +138,7 @@ class DetailScreen(private val poiId: Int) : Screen() {
         action("share", "שיתוף", false, null) { Actions.share(a, poi, cityName, phones.firstOrNull()?.disp) }
         val fav = App.user.isFav(poi.uid)
         val favBtn = action(if (fav) "heart_fill" else "heart", if (fav) "במועדפים" else "מועדף", false, p.danger) { }
+        favBtn.keyTarget()
         favBtn.setOnClickListener {
             val now = App.user.toggleFav(poi, cityName, catName)
             Actions.toast(a, if (now) "נוסף למועדפים" else "הוסר מהמועדפים")
@@ -206,21 +208,25 @@ class DetailScreen(private val poiId: Int) : Screen() {
         // ---- location (offline points map)
         run {
             val c = card("מיקום")
-            val map = PointsMapView(a, false)
-            val pts = ArrayList<MapPoint>()
-            pts.add(MapPoint(poi.id, poi.lat, poi.lng, poi.name, color))
-            for (h in similar) pts.add(MapPoint(h.poi.id, h.poi.lat, h.poi.lng, h.poi.name, blend(color, p.surface, 0.55f)))
-            map.points = pts
-            map.selectedId = poi.id
-            map.user = App.loc
-            map.fit(poi.lat, poi.lng)
-            map.onClick = { a.nav.push(MapScreen(listOf(poi) + similar.map { it.poi }, poi, poi.name)) }
-            val frame = FrameLayout(a)
-            frame.background = shape(p.surface2, a.dp(14).toFloat())
-            if (Compat.modern) Api21.clip(frame)
-            frame.addView(map, FrameLayout.LayoutParams(MATCH, MATCH))
-            c.addView(frame, lp(MATCH, a.dp(180)))
-            c.addView(a.tv("מפת נקודות לא־מקוונת (ללא רקע מפה). לניווט מלא בחרו ״ניווט״.", 12f, p.muted), lp().margins(top = a.dp(8)))
+            val distance = a.tv("", 16f, p.text, 1)
+            c.addView(distance, lp())
+            fun updateLocation() {
+                val here = App.loc
+                distance.text = if (here == null) "אפשר לחשב מרחק וכיוון בעזרת מיקום המכשיר" else {
+                    val data = FloatArray(2)
+                    android.location.Location.distanceBetween(here.lat, here.lng, poi.lat, poi.lng, data)
+                    val compass = listOf("צפון", "צפון־מזרח", "מזרח", "דרום־מזרח", "דרום", "דרום־מערב", "מערב", "צפון־מערב")
+                    val direction = compass[((data[1] + 382.5f) / 45f).toInt() % 8]
+                    if (data[0] < 15) "בסמוך למיקום שלך" else Geo.formatDistance(data[0].toDouble()) + " בקו אווירי · " + direction
+                }
+            }
+            updateLocation()
+            c.addView(a.chip("עדכון מרחק וכיוון", false, "locate") {
+                a.withLocation { updateLocation() }
+            }, lp(WRAP, WRAP).margins(top = a.dp(8)))
+            if (similar.isNotEmpty()) c.addView(a.chip("הצגת עסקים סמוכים בתרשים", false, "map") {
+                a.nav.push(MapScreen(listOf(poi) + similar.map { it.poi }, poi, poi.name))
+            }, lp(WRAP, WRAP).margins(top = a.dp(8)))
         }
 
         // ---- provenance
@@ -252,6 +258,7 @@ class DetailScreen(private val poiId: Int) : Screen() {
             t.addView(a.tv(ph.disp, 18f, Theme.p.text, 1, 1, ltr = true))
             t.addView(a.tv(kindLabel(ph.kind), 12f, Theme.p.muted))
             r.addView(t, lp(0, WRAP, 1f))
+            r.keyTarget()
             r.setOnClickListener { s.dismiss(); Actions.dial(a, ph.num) }
             s.content.addView(r, lp().margins(top = a.dp(8)))
         }

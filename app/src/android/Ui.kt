@@ -185,6 +185,7 @@ fun Context.circleButton(icon: String, sizeDp: Int, bg: Int, tint: Int, desc: St
     f.layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
     f.contentDescription = desc
     f.isClickable = true
+    f.keyTarget()
     f.setOnClickListener { onClick() }
     return f
 }
@@ -201,6 +202,7 @@ fun Context.chip(label: String, selected: Boolean, icon: String? = null, onClick
     l.addView(tv(label, 13f, fg, if (selected) 1 else 0, 1))
     if (onClick != null) {
         l.isClickable = true
+        l.keyTarget()
         l.setOnClickListener { onClick() }
     }
     return l
@@ -212,6 +214,7 @@ fun Context.sectionTitle(title: String, actionLabel: String? = null, onAction: (
     if (actionLabel != null) {
         val a = tv(actionLabel, 13f, Theme.p.primary, 1)
         a.setPadding(dp(8), dp(6), dp(8), dp(6))
+        a.keyTarget()
         a.setOnClickListener { onAction?.invoke() }
         r.addView(a)
     }
@@ -327,4 +330,18 @@ fun Context.hScroll(inner: LinearLayout): HorizontalScrollView {
     h.overScrollMode = View.OVER_SCROLL_NEVER
     h.addView(inner, FrameLayout.LayoutParams(WRAP, WRAP))
     return h
+}
+
+fun View.keyTarget() {
+    isFocusable = true
+    val normal = background
+    val pad = intArrayOf(paddingLeft,paddingTop,paddingRight,paddingBottom)
+    background = android.graphics.drawable.StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_focused),
+            android.graphics.drawable.LayerDrawable(arrayOf(
+                normal?.constantState?.newDrawable()?.mutate() ?: android.graphics.drawable.ColorDrawable(0),
+                shape(0x224488FF, context.dp(9).toFloat(), if (Theme.p.dark) 0xFFFFCC55.toInt() else 0xFF2262D3.toInt(), context.dp(3)))))
+        addState(intArrayOf(), normal ?: android.graphics.drawable.ColorDrawable(0))
+    }
+    setPadding(pad[0],pad[1],pad[2],pad[3])
 }

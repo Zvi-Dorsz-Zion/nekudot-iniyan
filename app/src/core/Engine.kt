@@ -316,14 +316,14 @@ class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus)
         return Text.stemRaw(raw)
     }
 
-    fun suggest(text: String, f: Filters, limit: Int = 9): List<Suggestion> {
+    fun suggest(text: String, f: Filters, limit: Int = 9, loc: LatLng? = null): List<Suggestion> {
         val norm = Text.normalize(text)
         if (norm.isEmpty()) return emptyList()
         val toks = Text.tokens(norm)
-        val last = toks.last()
+        val last = toks.lastOrNull() ?: return emptyList()
         val out = ArrayList<Suggestion>()
         val seen = HashSet<String>()
-        fun addSug(txt: String, kind: Int) { if (seen.add(Text.normalize(txt))) out.add(Suggestion(txt, kind, 0, null)) }
+        fun addSug(txt: String, kind: Int) { if (f.isEmpty && seen.add(Text.normalize(txt))) out.add(Suggestion(txt, kind, 0, null)) }
         for (r in db.query("SELECT text, kind, w FROM suggest WHERE norm >= ? AND norm < ? ORDER BY w DESC LIMIT 5", arrayOf(norm, norm + "\uffff")))
             addSug(r[0]!!, r[1]!!.toInt())
         if (last.length >= 2) for (r in db.query("SELECT text, kind, w FROM suggest WHERE norm LIKE ? ORDER BY w DESC LIMIT 5", arrayOf("% $last%")))
@@ -341,7 +341,7 @@ class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus)
             if (parts.isNotEmpty()) {
                 val args = arrayListOf(Text.ftsKey(parts.joinToString(" ")))
                 val sql = "SELECT p.id, p.name, p.sub, p.cat_id, p.city_id FROM fts JOIN poi p ON p.id = fts.docid WHERE fts MATCH ?" +
-                    (if (f.cityId != 0) " AND p.city_id = ${f.cityId}" else "") + " ORDER BY fts.docid LIMIT 5"
+                    whereFilters(f, loc, args) + " ORDER BY fts.docid LIMIT 5"
                 for (r in db.query(sql, args.toTypedArray())) {
                     val cat = catalog.catById[r[3]!!.toInt()]?.name
                     val city = catalog.cityById[r[4]!!.toInt()]?.name

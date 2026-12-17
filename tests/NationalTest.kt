@@ -24,6 +24,22 @@ fun main(args: Array<String>) {
             check(analyzer.analyze(q).cityId == 0) { q }
         check(analyzer.analyze("מוסך בנשר").cityId == catalog.cityByName["נשר"]!!.id)
         check(analyzer.analyze("מאפייה במודיעין עילית").cityId == catalog.cityByName["מודיעין עילית"]!!.id)
+        val salons = Filters(catId = 93)
+        check(catalog.categoriesOf(3).sumOf { it.cnt } == 6234)
+        check(engine.count(salons, null) == 11700)
+        for (term in listOf("יהודה", "מספרת")) {
+            val options = engine.suggest(term, salons)
+            check(options.all { engine.poi(it.poiId)?.catId == 93 })
+            if (term == "מספרת") check(options.isNotEmpty())
+            check(engine.search(term, salons, null, Sort.RELEVANCE).hits.all { it.poi.catId == 93 })
+        }
+        for (term in listOf("מקום לתקן טלפון","מקום לתקן פלאפון","מקום לתקון פלאפון")) {
+            val hits = engine.search(term, Filters(), null, Sort.RELEVANCE).hits
+            println(term + " -> " + hits.take(3).map { catalog.catById[it.poi.catId]?.name })
+            check(hits.take(3).any { catalog.catById[it.poi.catId]?.name?.contains("סלולר") == true })
+        }
+        val pizza = engine.search("פיצה בבני ברק", Filters(), null, Sort.RELEVANCE).hits.first().poi
+        check(engine.poisByUids(listOf(pizza.uid))[pizza.uid]?.id == pizza.id)
         println("National checks passed")
     } finally {
         db.close()

@@ -159,7 +159,7 @@ object App {
     lateinit var user: UserStore
     lateinit var prefs: Prefs
     var loc: LatLng? = null
-    var ready = false
+    @Volatile var ready = false
     var dbVersion = ""
     var poiCount = 0
     var builtAt = ""
@@ -173,7 +173,16 @@ object App {
     fun colorOf(grpId: Int): Int = Theme.accentFor(Theme.groupColor(groupIndex(grpId)))
 
     /** copies the data database from assets on first run (or when the app ships a newer one), then opens it */
-    fun boot(ctx: Context, onProgress: (Int) -> Unit) {
+    @Synchronized fun prepare(context: Context) {
+        if (::ctx.isInitialized) return
+        ctx = context.applicationContext
+        prefs = Prefs(ctx)
+        user = UserStore(ctx)
+    }
+
+    @Synchronized fun boot(ctx: Context, onProgress: (Int) -> Unit) {
+        if (ready) return
+        prepare(ctx)
         val file = DbInstaller.install(ctx, onProgress)
         val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS)
         val sql = AndroidSql(db)
@@ -314,6 +323,7 @@ object Actions {
             r.card(ctx, pal.surface2, 14, false)
             r.addView(ctx.iconView(icon, 22, pal.primary), lp(ctx.dp(22), ctx.dp(22)).margins(end = ctx.dp(12)))
             r.addView(ctx.tv(label, 15f, pal.text, 1), lp(0, WRAP, 1f))
+            r.keyTarget()
             r.setOnClickListener { s.dismiss(); go() }
             s.content.addView(r, lp().margins(top = ctx.dp(8)))
         }

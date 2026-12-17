@@ -50,6 +50,7 @@ fun MainActivity.navRow(icon: String, color: Int, title: String, count: Int?, on
     r.addView(tv(title, 16f, p.text, 1, 2), lp(0, WRAP, 1f))
     if (count != null) r.addView(tv(count.toString(), 14f, p.muted), lp(WRAP, WRAP).margins(start = dp(8)))
     r.addView(iconView("chevron_left", 18, p.muted), lp(dp(18), dp(18)).margins(start = dp(8)))
+    r.keyTarget()
     r.setOnClickListener { onClick() }
     return r
 }
@@ -211,7 +212,7 @@ class CategoriesScreen(private val groupId: Int) : Screen() {
         val city = App.catalog.cityById[App.prefs.cityId]
         if (city != null) body.addView(a.tv("מוצגים נתוני ${city.name} · אפשר לשנות עיר במסך הבית", 12f, p.muted), lp().margins(bottom = a.dp(8), start = a.dp(4)))
         val filters = Filters(cityId = App.prefs.cityId)
-        fun cnt(id: Int, global: Int): Int = counts?.get(id) ?: if (city != null && counts == null) global else (counts?.get(id) ?: 0)
+        fun cnt(id: Int, global: Int): Int = if (counts == null) global else counts?.get(id) ?: 0
         if (groupId == 0) {
             for (g in App.catalog.groups) {
                 val total = if (counts == null) g.cnt else App.catalog.categoriesOf(g.id).sumOf { counts?.get(it.id) ?: 0 }

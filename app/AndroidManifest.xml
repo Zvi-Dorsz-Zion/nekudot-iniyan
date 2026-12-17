@@ -18,6 +18,13 @@
         android:allowBackup="false"
         android:hardwareAccelerated="true">
 
+        <provider android:name="il.nekudot.app.AssistantProvider"
+            android:authorities="il.nekudot.guide.ozer" android:exported="true">
+            <intent-filter>
+                <action android:name="il.ozerishi.action.ASSISTANT_PROVIDER" />
+            </intent-filter>
+            <meta-data android:name="il.ozerishi.assistant.api" android:value="1" />
+        </provider>
         <activity
             android:name="il.nekudot.app.MainActivity"
             android:exported="true"
@@ -27,6 +34,10 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="il.ozerishi.action.OPEN_ITEM" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
     </application>

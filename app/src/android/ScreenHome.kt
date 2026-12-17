@@ -24,7 +24,9 @@ class HomeScreen : Screen() {
         scroll.isVerticalScrollBarEnabled = false
         scroll.overScrollMode = View.OVER_SCROLL_NEVER
         val col = a.col(0)
-        col.setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(32))
+        val compact = a.resources.configuration.screenWidthDp < 320
+        val inset = a.dp(if (compact) 7 else 16)
+        col.setPadding(inset, a.dp(if (compact) 6 else 14), inset, a.dp(32))
         scroll.addView(col, FrameLayout.LayoutParams(MATCH, WRAP))
 
         // ---- header
@@ -46,9 +48,10 @@ class HomeScreen : Screen() {
         // ---- big search bar
         val bar = a.row()
         bar.card(a, p.surface, 29)
-        bar.setPadding(a.dp(18), 0, a.dp(18), 0)
+        bar.setPadding(inset, 0, inset, 0)
         bar.addView(a.iconView("search", 22, p.primary), lp(a.dp(22), a.dp(22)).margins(end = a.dp(12)))
         bar.addView(a.tv("חיפוש עסק, שירות, כתובת או טלפון…", 16f, p.muted, 0, 1), lp(0, WRAP, 1f))
+        bar.keyTarget()
         bar.setOnClickListener { a.nav.push(SearchScreen(filters = baseFilters(), focus = true)) }
         col.addView(bar, lp(MATCH, a.dp(58)).margins(top = a.dp(22)))
         col.addView(a.tv("למשל: \"מקום לתקן טלפון\", \"חנות בגדים לגברים\", \"לחם\" או מספר טלפון", 12f, p.muted, 0, 2),
@@ -66,6 +69,7 @@ class HomeScreen : Screen() {
         near.addView(a.iconView("locate", 20, p.onPrimary), lp(a.dp(20), a.dp(20)).margins(end = a.dp(8)))
         near.addView(a.tv("קרוב אליי", 15f, p.onPrimary, 1))
         near.isClickable = true
+        near.keyTarget()
         near.setOnClickListener { nearMe() }
         r2.addView(near, lp(WRAP, a.dp(46)))
         col.addView(r2, lp().margins(top = a.dp(16)))
@@ -73,20 +77,21 @@ class HomeScreen : Screen() {
         // ---- quick access
         val quick = a.row()
         fun qCard(icon: String, label: String, color: Int, countView: Boolean, go: () -> Unit): TextView? {
-            val c = a.col(10)
+            val c = a.col(if (compact) 4 else 10)
             c.gravity = Gravity.CENTER_HORIZONTAL
             c.card(a, p.surface, 18)
             val bubble = FrameLayout(a)
             bubble.background = shape(Theme.soft(color), 0f, oval = true)
             bubble.addView(a.iconView(icon, 20, color), FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
             c.addView(bubble, lp(a.dp(40), a.dp(40)))
-            c.addView(a.tv(label, 13f, p.text, 1, 1).also { it.gravity = Gravity.CENTER }, lp().margins(top = a.dp(8)))
+            c.addView(a.tv(label, if (compact) 12f else 13f, p.text, 1, 2).also { it.gravity = Gravity.CENTER }, lp().margins(top = a.dp(8)))
             var cnt: TextView? = null
             if (countView) {
                 cnt = a.tv("", 12f, p.muted)
                 cnt.gravity = Gravity.CENTER
                 c.addView(cnt, lp().margins(top = a.dp(2)))
             }
+            c.keyTarget()
             c.setOnClickListener { go() }
             quick.addView(c, lp(0, WRAP, 1f).margins(end = a.dp(8)))
             return cnt
@@ -107,7 +112,7 @@ class HomeScreen : Screen() {
                 if (i + k < groups.size) {
                     val g = groups[i + k]
                     val color = App.colorOf(g.id)
-                    val cell = a.col(10)
+                    val cell = a.col(if (compact) 4 else 10)
                     cell.gravity = Gravity.CENTER_HORIZONTAL
                     cell.card(a, p.surface, 18)
                     val bubble = FrameLayout(a)
@@ -116,6 +121,7 @@ class HomeScreen : Screen() {
                     cell.addView(bubble, lp(a.dp(48), a.dp(48)))
                     cell.addView(a.tv(g.name, 13f, p.text, 1, 2).also { it.gravity = Gravity.CENTER }, lp().margins(top = a.dp(8)))
                     cell.addView(a.tv("${g.cnt}", 11f, p.muted).also { it.gravity = Gravity.CENTER }, lp().margins(top = a.dp(2)))
+                    cell.keyTarget()
                     cell.setOnClickListener { a.nav.push(CategoriesScreen(g.id)) }
                     line.addView(cell, lp(0, a.dp(124), 1f).margins(end = if (k < 2) a.dp(8) else 0))
                 } else {

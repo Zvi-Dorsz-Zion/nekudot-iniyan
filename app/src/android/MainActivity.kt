@@ -94,9 +94,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        App.ctx = applicationContext
-        App.prefs = Prefs(this)
-        App.user = UserStore(this)
+        App.prepare(this)
         Fonts.load(this)
         host = FrameLayout(this)
         host.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -180,7 +178,28 @@ class MainActivity : Activity() {
         host.removeAllViews()
         booted = true
         nav.push(HomeScreen(), animate = false)
+        handleAssistant()
         if (Locator.has(this)) Locator.refresh(this) { nav.current?.onLocation() }
+    }
+
+    override fun onNewIntent(incoming: android.content.Intent) {
+        super.onNewIntent(incoming)
+        setIntent(incoming)
+        if (booted) handleAssistant()
+    }
+
+    private fun handleAssistant() {
+        if (intent.action != "il.ozerishi.action.OPEN_ITEM") return
+        val uid = try { intent.getStringExtra("id")?.removePrefix("poi/")?.toLongOrNull() } catch (_: Exception) { null }
+        intent.action = null
+        App.bg.execute {
+            val poi = try { uid?.let { App.engine.poisByUids(listOf(it))[it] } } catch (_: Exception) { null }
+            App.main.post {
+                if (!isFinishing && !isDestroyed) {
+                    if (poi == null) Actions.toast(this, "העסק לא נמצא") else openPoi(poi.id)
+                }
+            }
+        }
     }
 
     fun openPoi(id: Int) { nav.push(DetailScreen(id)) }
