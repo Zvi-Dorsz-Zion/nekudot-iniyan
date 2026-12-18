@@ -1,4 +1,10 @@
 /build/
+/app/build/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+/app/release/
 /data/
 /private/
 *.apk

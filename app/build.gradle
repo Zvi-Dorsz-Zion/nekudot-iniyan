@@ -1,0 +1,74 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// Only generated files go into the APK. A local database from the shell
+// build can coexist with this checkout without affecting the Gradle build.
+def bundledAssets = layout.buildDirectory.dir('generated/offlineAssets')
+def dataReport = rootProject.file('reports/1.1.2.json')
+def dataZip = rootProject.file('database/poi.db.zip')
+def prepareOfflineAssets = tasks.register('prepareOfflineAssets', Sync) {
+    inputs.files(dataZip, dataReport)
+    from('assets') {
+        include 'db_version.txt', 'thesaurus.txt', 'kashrut.tsv', 'fonts/**', 'licenses/**'
+    }
+    from(zipTree(dataZip)) { include 'poi.db' }
+    into bundledAssets
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+
+    doLast {
+        def db = new File(destinationDir, 'poi.db')
+        def stamp = new File(destinationDir, 'db_version.txt').getText('UTF-8').trim()
+        def expected = new JsonSlurper().parse(dataReport, 'UTF-8')
+        if (!db.isFile() || !stamp.endsWith("-${expected.places}|${db.length()}")) {
+            throw new GradleException('poi.db does not match db_version.txt or the data report')
+        }
+        def digest = MessageDigest.getInstance('SHA-256')
+        db.eachByte(1024 * 1024) { byte[] chunk, int count -> digest.update(chunk, 0, count) }
+        if (digest.digest().encodeHex().toString() != expected.sha256) {
+            throw new GradleException('SHA-256 mismatch for database/poi.db.zip member poi.db')
+        }
+    }
+}
+
+android {
+    namespace = 'il.nekudot.guide'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'il.nekudot.guide'
+        minSdk = 19
+        targetSdk = 34
+        versionCode = 7
+        versionName = '1.1.5'
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src/core', 'src/android']
+            res.srcDirs = ['res']
+            assets.srcDirs = [bundledAssets]
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix = '.debug'
+            versionNameSuffix = '-debug'
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
+    }
+}
+
+tasks.named('preBuild').configure { dependsOn prepareOfflineAssets }
