@@ -79,7 +79,40 @@
 
 ## בנייה ובדיקות
 
-נדרשים Python 3.10 ומעלה עם SQLite התומך ב־FTS4, ‏JDK 17 וכלי Android ו־Kotlin. הסקריפטים במאגר מכוונים ל־Linux. הפקודות הבאות מיועדות לעותק נקי. הטבלאות הממשלתיות משתנות עם הזמן, והדוח כולל ערכי SHA-256 של הקבצים ששימשו לגרסה.
+### בנייה אחרי Fork או Clone
+
+המאגר המשולב של גרסה 1.1.5 כלול ב־[`database/poi.db.zip`](database/poi.db.zip) ומכיל 220,476 מקומות. אין צורך להוריד APK, להתקין Git LFS או לאסוף מחדש את נתוני המקור. קובץ הכשרות נמצא בנפרד ב־`app/assets/kashrut.tsv`.
+
+סקריפט הבנייה מיועד ל־Linux. נדרשים Python 3.10 ומעלה עם SQLite התומך ב־FTS4, ‏JDK 17, ‏`unzip`, ‏`apksigner` ו־`zipalign`. הגדירו את `UPLOADS` לתיקייה עם קובצי Android ו־Kotlin בשמות המפורטים בראש [סקריפט הבנייה](tools/build.sh), ואת `ANNOTATIONS_JAR` לנתיב קובץ ההערות של JetBrains. לחתימה הגדירו את `KEYSTORE`, ‏`STORE_PASS` ו־`KEY_PASS` בסביבה המקומית. השתמשו במפתח משלכם ושמרו אותו ואת הסיסמאות מחוץ למאגר.
+
+לאחר הגדרת הכלים והחתימה, הריצו משורש הפרויקט
+
+```bash
+sh tools/build.sh
+```
+
+הבנייה מחלצת את `poi.db` אוטומטית אל `app/assets/` ובודקת את הגודל ואת ערך ה־SHA-256 מול [דוח הנתונים](reports/1.1.2.json). נתוני המקומות זהים מאז גרסה 1.1.2. קובץ קיים נשמר במקומו. אם הוא שונה מהגרסה המצורפת, הבנייה נעצרת. כדי לחזור לגרסה המצורפת, העבירו את הקובץ המקומי למקום בטוח מחוץ ל־`app/assets` והריצו שוב. הקובץ המחולץ מוחרג מ־Git והארכיון נשאר מחוץ ל־APK.
+
+### בדיקות לפני בנייה
+
+להכנת הנתונים ולבדיקות Python בלבד, ללא כלי Android או מפתח חתימה, הריצו
+
+```bash
+python3 tools/prepare_db.py
+python3 tests/test_kitkat.py
+python3 tests/test_directory.py
+```
+
+לבדיקות מנוע החיפוש נדרשים גם JDK וכלי Kotlin. אחרי הגדרת `UPLOADS` ו־`ANNOTATIONS_JAR` הריצו
+
+```bash
+chmod +x tools/kotlinc.sh
+STDLIB="$UPLOADS/kotlin-stdlib-1_9_22.jar" sh tests/run_all.sh
+```
+
+### יצירת מאגר חלופי ממקורות חיצוניים
+
+שלב זה מיועד למי שעובד על ייבוא הנתונים. השתמשו בעותק נפרד שבו טרם חולץ `poi.db`. המקורות משתנים עם הזמן ותהליך הייבוא אינו משחזר בהכרח את התוספות והאיחודים של גרסת ההפצה. הפקודה האחרונה מעדכנת גם את `app/assets/db_version.txt`.
 
 ```bash
 mkdir -p build
@@ -87,16 +120,11 @@ python3 pipeline/download.py data
 python3 pipeline/build_db.py --mapsi data/mapsi.db --out build/original.db --report build/original.json
 python3 pipeline/national.py --base build/original.db --data data --mapsi --out build/national
 python3 pipeline/kitkat_index.py build/national/poi.db app/assets/poi.db
-python3 tests/test_kitkat.py
-chmod +x tools/kotlinc.sh
-python3 tests/test_directory.py
-sh tests/run_all.sh
-sh tools/build.sh
 ```
 
-ניתן להשתמש גם ב־`poi.db` המקורי כקלט לשלב הארצי. כדי להשתמש במאגר המוכן, אפשר לחלץ את `assets/poi.db` ואת `assets/db_version.txt` מה־APK ל־`app/assets` ולעבור ישירות לבדיקות.
+ניתן להשתמש גם ב־`poi.db` המקורי כקלט לשלב הארצי. לבנייה מכוונת עם מאגר מקומי וחותמת תואמת, הריצו `USE_LOCAL_DB=1 sh tools/build.sh`. אפשרות זו מדלגת על החילוץ ועל השוואת הקובץ לדוח ההפצה.
 
-יש לכוון את `UPLOADS` לתיקיית כלי הבנייה המפורטים בראש [סקריפט הבנייה](tools/build.sh), כולל `android.jar` ו־Kotlin, ואת `ANNOTATIONS_JAR` לקובץ המתאים. יש להתקין גם `apksigner` ו־`zipalign`. לחתימה מקומית הגדירו `KEYSTORE`, ‏`STORE_PASS` ו־`KEY_PASS` בסביבה המקומית. אין לשמור מפתחות וסיסמאות במאגר.
+### תאימות גרסת ההפצה
 
 גרסת ההפצה נבנתה ב־Windows עם Kotlin 2.0.21. דרישת המינימום היא Android 4.4 (API 19). עברו 46 בדיקות מנוע, 5 בדיקות סינון כפילויות ובדיקות חיפוש ארציות. נרמול 294,274 מחרוזות נבדק ללא פערים בין Kotlin ל־Python. בדיקות מנוע החיפוש הורצו גם מול SQLite 3.7.11 שנבנה מ[קוד המקור של Android 4.4.4](https://android.googlesource.com/platform/external/sqlite/+/android-4.4.4_r2/dist/). החתימות v1, v2 ו־v3 אומתו. הממשק וההתקנה לא נבדקו במכשיר או באמולטור.
 

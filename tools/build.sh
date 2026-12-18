@@ -2,7 +2,7 @@
 # Builds the signed APK using ONLY the supplied toolchain jars (aapt2, Kotlin 1.9.22 compiler + stdlib + trove4j, android.jar, R8/D8).
 # Extra tools that the jars do not contain: a JDK (jar/keytool), zipalign + apksigner (Ubuntu build-tools) and the
 # JetBrains annotations jar that the Kotlin compiler JVM itself needs on its classpath.
-#   usage: tools/build.sh            (pipeline must have produced app/assets/poi.db)
+#   usage: sh tools/build.sh   (prepares app/assets/poi.db from database/poi.db.zip)
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 UP=${UPLOADS:-/mnt/user-data/uploads}
@@ -20,8 +20,8 @@ VERSION_CODE=${VERSION_CODE:-7}
 mkdir -p "$B/tools" "$B/classes" "$B/dex"
 
 echo "== 0. assets: version stamp of the data database"
-test -s "$ROOT/app/assets/poi.db"
 test -s "$ROOT/app/assets/db_version.txt"
+python3 "$ROOT/tools/prepare_db.py"
 
 echo "== 1. aapt2 (from the supplied jar)"
 unzip -o -q "$AAPT2_JAR" aapt2 -d "$B/tools" && chmod +x "$B/tools/aapt2"
