@@ -312,8 +312,10 @@ class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus,
         // The "city" may really be a name: "אלעד כהן", "בית כנסת עמנואל", "תחנת דלק יעד"
         val whole = analyzer.analyze(cleanQuery, allowCity = false)
         if (main.hits.isEmpty()) {
-            val other = find(whole, anywhere, loc, sort, limit)
-            return if (other.hits.isEmpty()) result(main.hits, false, an, an.cityId, false) else result(other.hits, other.limited, whole, 0, other.fuzzy)
+            // Only when the word is part of the name. Otherwise "nothing in Bnei Brak" would turn into results from elsewhere.
+            val place = whole.phrase.toMutableList().also { rest -> an.phrase.forEach { rest.remove(it) } }
+            val hits = find(whole, anywhere, loc, sort, limit).let { r -> if (r.complete) r.hits else emptyList() }.filter { h -> Text.tokens(Text.normalize(h.poi.name)).containsAll(place) }
+            return if (hits.isEmpty()) result(main.hits, false, an, an.cityId, false) else result(hits, false, whole, 0, false)
         }
         if (an.phrase.isEmpty()) return result(main.hits, main.limited, an, an.cityId, main.fuzzy)
         val known = main.hits.mapTo(HashSet()) { it.poi.id }

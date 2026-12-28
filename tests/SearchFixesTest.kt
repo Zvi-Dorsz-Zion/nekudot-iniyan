@@ -36,6 +36,10 @@ fun main(args: Array<String>) {
         find("מסעדא").let { r -> ok("מסעדא", r.hits.take(5).all { cn(it.poi) == "מסעדות" }, r) }
         find("סעיד חלבי").let { r -> ok("סעיד חלבי", r.hits.first().poi.name == "סעיד חלבי", r) }
         find("מכון כשרות").let { r -> ok("מכון כשרות is not a food filter", r.hits.isNotEmpty() && e.kosherOf("מכון כשרות", Filters()).second == KosherFilter(), r) }
+        for (q in listOf("פיצה כשרה בני ברק", "סושי עמנואל", "מסעדה כשרה בני ברק")) find(q).let { r ->
+            val c = r.interpretation.cityName
+            ok("$q does not leave the city", c != null && r.hits.all { h -> city(h.poi) == c }, r)
+        }
         ok("פיצה כשרה בני ברק stays a kosher filter", e.kosherOf("פיצה כשרה בני ברק", Filters()).second.active && find("פיצה כשרה בני ברק").hits.all { h -> e.kashrut.get(h.poi) != null })
         for ((q, w) in listOf("קופת חולים מאוחדת" to "מאוחדת", "קופת חולים מאוחדת ירושלים" to "מאוחדת", "קופת חולים מכבי בית שמש" to "מכבי"))
             find(q).let { r -> ok(q, r.hits.take(3).all { w in it.poi.name }, r) }

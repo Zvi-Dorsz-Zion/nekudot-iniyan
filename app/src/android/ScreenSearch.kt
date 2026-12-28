@@ -412,6 +412,8 @@ class SearchScreen(
                     App.user.deleteSearch(s.text); sugItems.remove(s); notifyDataSetChanged()
                 })
             }
+            // without this the small button takes the focus and ListView ignores taps on the row
+            r.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             return r
         }
     }
@@ -524,7 +526,7 @@ class SearchScreen(
         if (ip.needsLocation) sb.append(" · להצגת הקרובים אליכם יש להפעיל מיקום")
         val applied = App.engine.kosherOf(query, filters).second
         if (applied.active) sb.append(" · ").append(applied.summary()).append(" · הכיסוי חלקי")
-        info.text = sb.toString()
+        info.text = sb.toString().removePrefix(" · ")
         afterResults()
     }
 

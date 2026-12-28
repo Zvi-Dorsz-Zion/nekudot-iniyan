@@ -169,6 +169,8 @@ class ListScreen(private val kind: Int) : Screen() {
                 App.user.deleteSearch(q); queries.remove(q); refresh()
             })
             w.addView(r, FrameLayout.LayoutParams(MATCH, WRAP))
+            // without this the small button takes the focus and ListView ignores taps on the row
+            w.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             return w
         }
     }
