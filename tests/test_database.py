@@ -18,7 +18,7 @@ def one(db, sql):
 db = read_only(sys.argv[1])
 meta = dict(db.execute('SELECT key, value FROM meta'))
 n = int(meta['poi_count'])
-assert one(db, 'PRAGMA integrity_check') == 'ok'
+assert not K.problems(db)
 assert one(db, 'PRAGMA user_version') == K.VERSION == int(meta['db_version'])
 assert one(db, 'SELECT count(*) FROM poi') == n == one(db, 'SELECT count(DISTINCT uid) FROM poi') == one(db, 'SELECT max(id) FROM poi')
 assert one(db, 'SELECT sum(cnt) FROM city') == n == one(db, 'SELECT sum(cnt) FROM category WHERE parent_id<>0')

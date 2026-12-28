@@ -12,6 +12,7 @@ The file must stay readable by SQLite 3.7.11 (Android 4.4).
 import argparse
 import collections
 import lzma
+import re
 import sqlite3
 import unicodedata
 from pathlib import Path
@@ -74,6 +75,13 @@ def pack(ids):
     return bytes(out)
 
 
+def problems(con):
+    """integrity_check of the whole file. SQLite 3.44 and newer also tries to compare the FTS4 index with its text, which is
+    impossible for our index (content=""): it reports "unable to validate" even for a sound one. Only that message is ignored."""
+    unable = re.compile(r'unable to validate the inverted index for FTS4 table main\.fts: SQL logic error')
+    return [r[0] for r in con.execute('PRAGMA integrity_check') if r[0] != 'ok' and not unable.fullmatch(r[0])]
+
+
 def compact(source, dest, aliases=()):
     if dest.exists():
         raise FileExistsError(dest)
@@ -129,8 +137,9 @@ def compact(source, dest, aliases=()):
     con.execute(f'PRAGMA user_version={VERSION}')
     con.commit()
     con.execute('VACUUM')
-    if con.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
-        raise ValueError('integrity_check failed')
+    bad = problems(con)
+    if bad:
+        raise ValueError(f'integrity_check failed: {bad[:5]}')
     built = con.execute("SELECT value FROM meta WHERE key='built_at'").fetchone()[0]
     con.close()
     src.close()
