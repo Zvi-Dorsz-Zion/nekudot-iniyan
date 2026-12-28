@@ -247,6 +247,52 @@ for _line in LEAF_TEXT.strip().splitlines():
         _leaf, _, _sub = _e.partition('=')
         LEAF[_leaf.strip().lower()] = (_cat, _sub.strip() or None)
 
+# names that Overture introduced with its 2026 "taxonomy" field
+OVERTURE_2026 = """
+עורכי דין :: attorney_or_law_firm; legal_service
+שירותי משרד ועסקים :: professional_service; corporate_or_business_office; appraisal_service; b2b_business_management_service; b2b_science_and_technology_service
+ארגונים ועמותות :: social_or_community_service; youth_organization
+הפקות אירועים וצילום :: party_and_event_planning; event_photography_service; event_or_party_service
+רופאי שיניים :: dental_clinic; cosmetic_dentistry; orthodontics
+פרחים ומתנות :: flowers_and_gifts_store
+סוכנויות ורכב משומש :: auto_dealer
+רפואה משלימה :: naturopathic_medicine; complementary_and_alternative_medicine; nutrition_service
+רופאים ומרפאות :: health_care; outpatient_care_facility; plastic_and_reconstructive_surgery; surgery; medical_service_organization; obstetrics_and_gynecology; prenatal_and_perinatal_care; doctors_office
+בריאות הנפש :: counseling; psychotherapy; psychology; family_counseling; marriage_or_relationship_counseling; behavioral_or_mental_health_clinic
+אופטיקה :: eyewear_store; optometry; optician
+בתי כנסת :: jewish_place_of_worship
+קוסמטיקה וטיפוח :: beauty_supply_store; skin_care_and_makeup; cosmetics_and_fragrance_store; hair_supply_store
+ירקות ופירות :: produce_store
+ספורט ואופניים :: bike_store; sporting_goods_store; outdoor_store; sportswear_store
+מוסכים וחלפים :: auto_parts_store; automotive_service; automotive_repair
+קבלנים ובנייה :: building_or_construction_service
+הנדסה ואדריכלות :: engineering_service
+הדפסה ופרסום :: printing_service; b2b_advertising_and_marketing_service; publisher; t_shirt_printing_service; media_service
+ניקיון וגינון :: janitorial_service; nursery_and_gardening_store; gardener
+חומרי בניין וכלי עבודה :: hardware_home_and_garden_store
+חוגים והעשרה :: tutoring_service
+חינוך והדרכה :: educational_service; place_of_learning
+חיות מחמד :: animal_or_pet_service
+מיזוג אוויר :: hvac_service
+מזון מהיר ופלאפל :: food_truck_stand
+מסעדות :: casual_eatery; food_and_drink
+השכרת רכב ומוניות :: car_rental_service
+מעדניות ומזון מיוחד :: specialty_foods_store; vitamin_and_supplement_store
+רהיטים ועיצוב הבית :: linen_store
+בנקים וכספים :: money_transfer_service; bank_or_credit_union
+גלידריות וקינוחים :: gelato_shop
+סיטונאות ומחסנים :: food_beverage_distributor; warehouse_club_store
+ביגוד ואופנה :: fashion_and_apparel_store; fashion_boutique
+"""
+for _line in OVERTURE_2026.strip().splitlines():
+    _cat, _rest = _line.split(' :: ', 1)
+    assert _cat in CATS, 'unknown category in OVERTURE_2026: ' + _cat
+    for _leaf in _rest.split(';'):
+        LEAF.setdefault(_leaf.strip(), (_cat, None))
+EXCLUDE_GEO |= {'geographic_entities', 'military_site'}
+# places of worship of other religions are not part of this directory
+EXCLUDE_LEAVES |= {'christian_place_of_worship', 'muslim_place_of_worship'}
+
 # fall-back regex rules over the full hierarchical slug (applied when no exact leaf matched)
 _RX = [
     (r'restaurant|dining', 'מסעדות'), (r'pizz', 'פיצריות'), (r'bakery|pastry', 'מאפיות ולחם'), (r'cafe|coffee', 'בתי קפה'),

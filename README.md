@@ -10,15 +10,29 @@
 
 תודה גם למפתחי [Mapsi](https://github.com/MeiriZon/mapsi-data) על הנגשת המידע והמקורות.
 
+## גרסה 1.1.6
+
+[המהדורה האחרונה](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/latest) · [דוח הנתונים](reports/1.1.6.json)
+
+**חיפוש**
+
+* חיפוש מהיר פי כמה, במיוחד במילים נפוצות כמו „מסעדות”.
+* „מסעדות באזור”, „קרובות”, „קרוב אלי” ו„לידי” מציגים את מה שקרוב אליכם.
+* שם שהוא גם שם יישוב נמצא גם כשם: „אלעד כהן”, „בית כנסת עמנואל”.
+* העיר מזוהה גם בתחילת החיפוש ובקיצור: „חיפה מוסך”, „פיצה בב״ש”.
+* מספר קצר כמו 770 מחפש קודם בשמות.
+* מילות כשרות משמשות כמסנן רק בחיפוש אוכל, כך ש„מכון כשרות” ושמות כמו „חלבי” נמצאים כרגיל.
+
+**נתונים**
+
+* המאגר עודכן ממהדורת דצמבר 2026 של Overture Maps, ונוספו עסקים שאומתו מול רישומי כשרות בתוקף.
+* נוספו בתי כנסת ומקוואות מפרסומי עיריות תל אביב־יפו, ירושלים, נתניה וכפר סבא. בתל אביב מוצגים גם הנוסח וזמני התפילה שפרסמה העירייה.
+* תעודת כשרות שתוקפה עבר נשארת בכרטיס עם פרטיה ועם הכיתוב „הייתה כשרות, פג התוקף בתאריך”. היא מופיעה בסוף התוצאות.
+* קובץ ההתקנה והמאגר במכשיר קטנו ביותר ממחצית.
+
 ## גרסה 1.1.5
 
-[הורדת קובץ APK](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/download/v1.1.5/nekudot-iniyan-1.1.5.apk) · [המהדורה האחרונה](https://github.com/Zvi-Dorsz-Zion/nekudot-iniyan/releases/latest) · [דוח נתונים לפי יישוב וקטגוריה](reports/1.1.2.json)
-
 תוקנה תקלה בגרסאות 1.1.3 ו־1.1.4 שמנעה את פתיחת דף העסק בלחיצה על שורה עם כפתור חיוג.
-
-לחיצה על שם העסק או על גוף השורה פותחת את הפרטים המלאים. לחיצה על סמל הטלפון פותחת את החייגן.
-
-מאגר העסקים ונתוני הכשרות זהים לגרסה 1.1.4.
 
 ## גרסה 1.1.4
 
@@ -36,7 +50,7 @@
 
 קובץ APK אחד מתאים לאנדרואיד 4.4 ומעלה. בגרסה 1.1.2 נוספו 61 עסקים ו־54 מספרים ייחודיים לעומת גרסה 1.1.1. אוחדו 27 זוגות כפולים. ייתכן שיהיה צורך לשמור מחדש מועדפים של רשומות שאוחדו. במכשירים ותיקים יש אייקונים חלופיים ומשוב לחיצה פשוט. במכשירים חדשים נשמרים האייקונים הווקטוריים ואפקט הלחיצה.
 
-בהפעלה הראשונה אחרי העדכון האפליקציה מעתיקה למכשיר מסד נתונים בגודל כ־147 מ״ב. החיפוש עובד ללא חיבור לרשת. במכשירים מתחת לאנדרואיד 6 הרשאות המיקום מוצגות בזמן ההתקנה.
+בהפעלה הראשונה אחרי עדכון האפליקציה פורסת במכשיר מסד נתונים בגודל כ־72 מ״ב. במכשירים מתחת לאנדרואיד 6 הרשאות המיקום מוצגות בזמן ההתקנה.
 
 | נתון | בגרסה המקורית | בגרסה הארצית |
 |---|---:|---:|
@@ -48,7 +62,28 @@
 
 הכיסוי משתנה מיישוב ליישוב. עסקים עשויים להיסגר, לעבור מקום או לשנות מספר טלפון. הנתונים אינם אישור לכשרות, לרישיון עסק או לשעות פתיחה. המפה מציגה נקודות ללא שכבת רחובות.
 
+## עדכון חודשי
+
+ב־5 בכל חודש רץ [תהליך אוטומטי](.github/workflows/monthly.yml) שמתחיל מהמאגר של המהדורה האחרונה, מוסיף ומשלים נתונים, בודק את התוצאה ומכין **טיוטת** מהדורה. היא מתפרסמת רק אחרי אישור ידני.
+
+| מקור | מה נלקח |
+|---|---|
+| [Overture Maps](https://docs.overturemaps.org/release-calendar/) | עסקים חדשים, טלפונים, אתרים, סימון עסק שנסגר |
+| [PocketIL](https://github.com/jcool-j/PocketIL/releases) | הנתונים שמקורם ב־OpenStreetMap |
+| [עיריית תל אביב־יפו](https://opendatasource.tel-aviv.gov.il/) | עסקים ברישיון, בתי כנסת ומקוואות |
+| [data.gov.il](https://data.gov.il/) | בנקים, מוסכים ותחנות דלק |
+| [שירת הים](https://shirathayam.m-datit.org.il/pirsumsite) | תוקף, רמה וסוג של תעודות כשרות |
+
+* לכל עסק מזהה קבוע. מועדפים ונתוני כשרות נשמרים גם אחרי עדכון, וגם כששתי רשומות אוחדו.
+* עסק מוסר רק כשהמקור מודיע שנסגר, או כשהמקור היחיד שלו לא כלל אותו בשלוש מהדורות רצופות.
+* שינוי חריג בהיקפו עוצר את התהליך לפני בניית המהדורה.
+* החלטות ידניות נשמרות ב־[`pipeline/manual`](pipeline/manual) וחלות בכל עדכון: `merges.tsv` לאיחוד רשומות, `edits.tsv` לתיקון פרט, `removals.tsv` להסרה ו־`additions.tsv` להוספה.
+
+כדי שהאפליקציה תיחתם בתהליך יש להגדיר ב־Settings → Secrets and variables → Actions את `KEYSTORE_BASE64`, ‏`STORE_PASS`, ‏`KEY_PASS` ו־`KEY_ALIAS`. בלעדיהם נוצר קובץ לא חתום.
+
 ## כיצד הורחב המאגר
+
+הטבלה מתארת את ההרחבה הארצית הראשונה, בגרסה 1.1.0.
 
 | מקור | רשומות שנוספו |
 |---|---:|
@@ -67,12 +102,14 @@
 
 ## מקורות וזכויות
 
-המאגר המשולב מופץ לפי [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). זכויות במידע ממקורות חיצוניים נשמרות לבעליהן. קובץ הנתונים ניתן לחילוץ מתוך ה־APK בנתיב `assets/poi.db`. נוסחי הרישיונות מצורפים ב[תיקיית הרישיונות](app/assets/licenses).
+המאגר המשולב מופץ לפי [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). זכויות במידע ממקורות חיצוניים נשמרות לבעליהן. קובץ הנתונים מצורף לכל מהדורה בשם `poi.db.xz` ונמצא גם בתוך ה־APK. נוסחי הרישיונות מצורפים ב[תיקיית הרישיונות](app/assets/licenses).
 
 * [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL 1.0.
 * [Overture Maps Foundation](https://docs.overturemaps.org/guides/places/) וספקיה, לרבות Meta ו־BrightQuery, לפי CDLA Permissive 2.0 ו־[Foursquare OS Places](https://opensource.foursquare.com/os-places/) לפי Apache 2.0. הפרטים עובדו, סוננו ואוחדו. [פירוט הייחוס של Overture](https://docs.overturemaps.org/attribution/).
 * [Wikidata](https://www.wikidata.org/) ו־[AllThePlaces](https://www.alltheplaces.xyz/) לפי CC0, דרך מאגרי המקור.
 * [data.gov.il](https://data.gov.il/) והגופים המצוינים בטבלה. נתוני משרד התחבורה זמינים ב[ייחוס Creative Commons](https://creativecommons.org/licenses/by/4.0/). שמות וכתובות נורמלו, רשומות כפולות סוננו ומיקומים הותאמו לכתובות.
+* נתוני עיריית תל אביב־יפו, באדיבות העירייה. נתוני עיריות [ירושלים](https://jerusalem.datacity.org.il/), [נתניה](https://netanya.datacity.org.il/) ו[כפר סבא](https://kfar-saba.datacity.org.il/) לפי ODbL. שמות וטלפונים פרטיים של גבאים ובעלי רישיון לא נאספים.
+* הספרייה [XZ for Java](https://tukaani.org/xz/java.html) היא נחלת הכלל.
 * הגופן Rubik מופץ עם [רישיון OFL](app/assets/fonts/OFL.txt).
 
 הפרסום נעשה באישור מפתח היישום המקורי. בקובצי המקור שהתקבלו לא צורף רישיון כללי לקוד. רישיונות הנתונים והגופן חלים על הרכיבים המתאימים. לא הועתק קוד מהיישום PocketIL.
@@ -81,7 +118,7 @@
 
 ### פתיחת הפרויקט ב־Android Studio
 
-המאגר המשולב של גרסה 1.1.5 כלול ב־[`database/poi.db.zip`](database/poi.db.zip) ומכיל 220,476 מקומות. אין צורך להוריד APK, להתקין Git LFS או לאסוף מחדש את נתוני המקור. קובץ הכשרות נמצא בנפרד ב־`app/assets/kashrut.tsv`.
+המאגר אינו נשמר ב־Git. הקובץ [`database/data.json`](database/data.json) מציין איזה קובץ מהמהדורות שייך לקוד ומה ערך ה־SHA-256 שלו, והבנייה הראשונה מורידה ומאמתת אותו. קובץ הכשרות נמצא ב־`app/assets/kashrut.tsv`.
 
 1. צרו Fork ב־GitHub והורידו את העותק שלכם עם Git. ב־Windows מומלץ לבחור נתיב קצר באותיות אנגליות כדי למנוע שגיאות נתיב בכלי Android. ב־Android Studio בחרו **File → Open** ופתחו את תיקיית השורש המכילה את `settings.gradle`.
 2. בחרו JDK 17 עבור Gradle. דרך **SDK Manager** ודאו שמותקנים Android SDK Platform 36 ו־Build Tools 35.0.0. השתמשו בגרסת Android Studio שתומכת ב־Android Gradle Plugin 8.11.1.
@@ -104,13 +141,13 @@
 
 קובץ ההתקנה נוצר ב־`app/build/outputs/apk/debug/app-debug.apk`. גרסת הפצה דורשת מפתח חתימה משלכם. אל תצרפו למאגר מפתחות, סיסמאות או את `local.properties`.
 
-הבנייה ב־Gradle משתמשת בארכיון המצורף בלבד. היא מחלצת את מסד הנתונים לתוך `app/build/generated/offlineAssets/`, בודקת את הגודל ואת ערך ה־SHA-256 לפי [דוח הנתונים](reports/1.1.2.json) ואורזת עותק אחד של `poi.db`. קובץ מקומי ב־`app/assets/poi.db` אינו משפיע על בנייה זו. אין צורך ב־Python כדי לבנות ב־Gradle.
+הבנייה ב־Gradle אורזת את `database/poi.db.xz` אחרי אימות מול `database/data.json`. אם הקובץ חסר הוא יורד מהמהדורה המתאימה. קובץ שאינו תואם עוצר את הבנייה ואינו נדרס. אין צורך ב־Python כדי לבנות ב־Gradle.
 
 כדי לתרום שינוי, צרו ענף בפורק שלכם, בדקו את גרסת הפיתוח ופתחו Pull Request עם תיאור השינוי והבדיקות שביצעתם.
 
 ### בנייה חלופית בסקריפט Linux
 
-סקריפט הבנייה מיועד ל־Linux. נדרשים Python 3.10 ומעלה עם SQLite התומך ב־FTS4, ‏JDK 17, ‏`unzip`, ‏`apksigner` ו־`zipalign`. הגדירו את `UPLOADS` לתיקייה עם קובצי Android ו־Kotlin בשמות המפורטים בראש [סקריפט הבנייה](tools/build.sh), ואת `ANNOTATIONS_JAR` לנתיב קובץ ההערות של JetBrains. לחתימה הגדירו את `KEYSTORE`, ‏`STORE_PASS` ו־`KEY_PASS` בסביבה המקומית. השתמשו במפתח משלכם ושמרו אותו ואת הסיסמאות מחוץ למאגר.
+סקריפט הבנייה מיועד ל־Linux. נדרשים Python 3.10 ומעלה עם SQLite התומך ב־FTS4, ‏JDK 17, ‏`unzip`, ‏`apksigner` ו־`zipalign`. הגדירו את `UPLOADS` לתיקייה עם קובצי Android ו־Kotlin בשמות המפורטים בראש [סקריפט הבנייה](tools/build.sh), את `XZ_JAR` לקובץ `xz-1.9.jar`, ואת `ANNOTATIONS_JAR` לנתיב קובץ ההערות של JetBrains. לחתימה הגדירו את `KEYSTORE`, ‏`STORE_PASS` ו־`KEY_PASS` בסביבה המקומית. השתמשו במפתח משלכם ושמרו אותו ואת הסיסמאות מחוץ למאגר.
 
 לאחר הגדרת הכלים והחתימה, הריצו משורש הפרויקט
 
@@ -118,15 +155,15 @@
 sh tools/build.sh
 ```
 
-הבנייה מחלצת את `poi.db` אוטומטית אל `app/assets/` ובודקת את הגודל ואת ערך ה־SHA-256 מול [דוח הנתונים](reports/1.1.2.json). נתוני המקומות זהים מאז גרסה 1.1.2. קובץ קיים נשמר במקומו. אם הוא שונה מהגרסה המצורפת, הבנייה נעצרת. כדי לחזור לגרסה המצורפת, העבירו את הקובץ המקומי למקום בטוח מחוץ ל־`app/assets` והריצו שוב. הקובץ המחולץ מוחרג מ־Git והארכיון נשאר מחוץ ל־APK.
+הסקריפט מביא ומאמת את המאגר בעזרת `tools/prepare_db.py`.
 
 ### בדיקות נוספות עם Python ו־Kotlin
 
 להכנת הנתונים ולבדיקות Python בלבד, ללא כלי Android או מפתח חתימה, הריצו
 
 ```bash
-python3 tools/prepare_db.py
-python3 tests/test_kitkat.py
+python3 tools/prepare_db.py --unpack
+python3 tests/test_database.py build/poi.db
 python3 tests/test_directory.py
 ```
 
@@ -137,25 +174,24 @@ chmod +x tools/kotlinc.sh
 STDLIB="$UPLOADS/kotlin-stdlib-1_9_22.jar" sh tests/run_all.sh
 ```
 
-### יצירת מאגר חלופי ממקורות חיצוניים
+### עדכון המאגר במחשב
 
-שלב זה מיועד למי שעובד על ייבוא הנתונים. השתמשו בעותק נפרד שבו טרם חולץ `poi.db`. המקורות משתנים עם הזמן ותהליך הייבוא אינו משחזר בהכרח את התוספות והאיחודים של גרסת ההפצה. הפקודה האחרונה מעדכנת גם את `app/assets/db_version.txt`.
+נדרשת הספרייה `pyarrow`. העדכון מתחיל מהמאגר הקיים וכותב לתיקייה חדשה בלבד.
 
 ```bash
-mkdir -p build
-python3 pipeline/download.py data
-python3 pipeline/build_db.py --mapsi data/mapsi.db --out build/original.db --report build/original.json
-python3 pipeline/national.py --base build/original.db --data data --mapsi --out build/national
-python3 pipeline/kitkat_index.py build/national/poi.db app/assets/poi.db
+python3 tools/prepare_db.py --unpack
+python3 pipeline/overture.py data/overture.parquet
+python3 pipeline/municipal.py data/municipal.json
+python3 pipeline/download.py data --tables-only
+python3 pipeline/update.py --base build/poi.db --data data --overture data/overture.parquet --municipal data/municipal.json --state database/state.json.gz --out build/new
+python3 pipeline/kashrut.py build/new/poi.db app/assets/kashrut.tsv
 ```
-
-ניתן להשתמש גם ב־`poi.db` המקורי כקלט לשלב הארצי. לבנייה מכוונת עם מאגר מקומי וחותמת תואמת, הריצו `USE_LOCAL_DB=1 sh tools/build.sh`. אפשרות זו מדלגת על החילוץ ועל השוואת הקובץ לדוח ההפצה.
 
 ### תאימות גרסת ההפצה
 
 גרסת ההפצה נבנתה ב־Windows עם Kotlin 2.0.21. דרישת המינימום היא Android 4.4 (API 19). עברו 46 בדיקות מנוע, 5 בדיקות סינון כפילויות ובדיקות חיפוש ארציות. נרמול 294,274 מחרוזות נבדק ללא פערים בין Kotlin ל־Python. בדיקות מנוע החיפוש הורצו גם מול SQLite 3.7.11 שנבנה מ[קוד המקור של Android 4.4.4](https://android.googlesource.com/platform/external/sqlite/+/android-4.4.4_r2/dist/). החתימות v1, v2 ו־v3 אומתו. הממשק וההתקנה לא נבדקו במכשיר או באמולטור.
 
-האינדקס החדש משתמש ב־FTS4 עם simple במקום unicode61. נרמול התווים מתבצע בהכנת המסד ובצד החיפוש. אפשר לבדוק את שימור הנתונים ואת תוצאות החיפוש מול גרסה 1.1.0 באמצעות `python3 tests/test_kitkat.py path/to/old/poi.db`.
+האינדקס משתמש ב־FTS4 עם simple במקום unicode61, כדי לפעול גם ב־Android 4.4. נרמול התווים מתבצע בהכנת המסד ובצד החיפוש.
 
 ## מקורות נוספים
 

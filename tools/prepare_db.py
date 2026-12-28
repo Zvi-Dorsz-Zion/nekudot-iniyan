@@ -1,63 +1,54 @@
-"""Prepare the offline database for a build from a clean checkout."""
+"""Bring the offline database that belongs to this checkout (see database/data.json) into database/poi.db.xz.
+
+    python3 tools/prepare_db.py            download if needed and verify
+    python3 tools/prepare_db.py --assets   also place it in app/assets for tools/build.sh
+    python3 tools/prepare_db.py --unpack   also write build/poi.db for the tests
+An existing file that does not match is never replaced.
+"""
 import hashlib
 import json
-import os
+import lzma
+import shutil
+import sys
+import urllib.request
 from pathlib import Path
-from tempfile import TemporaryDirectory
-from zipfile import BadZipFile, ZipFile
-
 
 ROOT = Path(__file__).resolve().parents[1]
-DB = ROOT / "app/assets/poi.db"
-ARCHIVE = ROOT / "database/poi.db.zip"
-REPORT = ROOT / "reports/1.1.2.json"
+FILE = ROOT / 'database/poi.db.xz'
 
 
-def verify(path, expected):
+def sha(path):
     digest = hashlib.sha256()
-    with path.open("rb") as src:
-        while block := src.read(1024 * 1024):
+    with path.open('rb') as src:
+        while block := src.read(1 << 20):
             digest.update(block)
-    if digest.hexdigest() != expected:
-        raise SystemExit(f"SHA-256 mismatch for {path}. No existing database was replaced.")
+    return digest.hexdigest()
 
 
-def prepare():
-    if os.environ.get("USE_LOCAL_DB") == "1":
-        if not DB.is_file() or not DB.stat().st_size:
-            raise SystemExit("USE_LOCAL_DB=1 requires an existing app/assets/poi.db")
-        print("Using custom app/assets/poi.db without release checksum verification")
-        return
-
-    expected = json.loads(REPORT.read_text(encoding="utf-8"))["sha256"]
-    size = int(DB.with_name("db_version.txt").read_text(encoding="utf-8").split("|")[1])
-    if DB.exists():
-        verify(DB, expected)
-        if DB.stat().st_size != size:
-            raise SystemExit("Database size does not match db_version.txt")
-        print("Verified existing app/assets/poi.db")
-        return
-
-    # Keep partial files outside assets and publish only a verified database.
-    with TemporaryDirectory(dir=ROOT) as folder:
-        staged = Path(folder) / "poi.db"
-        with ZipFile(ARCHIVE) as archive:
-            if archive.namelist() != ["poi.db"] or archive.getinfo("poi.db").file_size != size:
-                raise SystemExit("Expected only poi.db matching db_version.txt in database/poi.db.zip")
-            with archive.open("poi.db") as src, staged.open("xb") as dst:
-                while block := src.read(1024 * 1024):
-                    dst.write(block)
-        verify(staged, expected)
-        # A concurrent build or local edit must never be overwritten.
-        if os.name == "nt":
-            staged.rename(DB)  # Windows rename fails if the destination exists.
-        else:
-            DB.hardlink_to(staged)
-    print("Extracted and verified app/assets/poi.db")
+def main():
+    info = json.loads((ROOT / 'database/data.json').read_text(encoding='utf-8'))
+    if not FILE.exists():
+        part = FILE.with_suffix('.xz.part')
+        with urllib.request.urlopen(info['url'], timeout=180) as src, part.open('wb') as dst:
+            shutil.copyfileobj(src, dst)
+        if sha(part) != info['xz_sha256']:
+            part.unlink()
+            raise SystemExit('SHA-256 mismatch for ' + info['url'])
+        part.rename(FILE)
+    if sha(FILE) != info['xz_sha256']:
+        raise SystemExit(f'{FILE} does not match database/data.json. Nothing was replaced.')
+    if '--assets' in sys.argv:
+        shutil.copyfile(FILE, ROOT / 'app/assets/poi.db.xz')
+        (ROOT / 'app/assets/db_version.txt').write_text(info['stamp'], encoding='utf-8')
+    if '--unpack' in sys.argv:
+        out = ROOT / 'build/poi.db'
+        out.parent.mkdir(exist_ok=True)
+        with lzma.open(FILE) as src, out.open('wb') as dst:
+            shutil.copyfileobj(src, dst)
+        if out.stat().st_size != int(info['stamp'].split('|')[1]):
+            raise SystemExit('unexpected database size')
+    print('OK', info['stamp'])
 
 
-if __name__ == "__main__":
-    try:
-        prepare()
-    except (BadZipFile, OSError, ValueError, IndexError, KeyError) as error:
-        raise SystemExit(f"Cannot prepare poi.db: {error}") from error
+if __name__ == '__main__':
+    main()

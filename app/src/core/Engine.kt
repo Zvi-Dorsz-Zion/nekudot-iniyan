@@ -327,7 +327,7 @@ class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus,
 
     private fun order(an: Analysis, loc: LatLng?, sort: Sort) = if (an.nearMe && loc != null && sort == Sort.RELEVANCE) Sort.DISTANCE else sort
 
-    private fun find(an: Analysis, ff: Filters, loc: LatLng?, sort: Sort, limit: Int): Found {
+    private fun find(an: Analysis, ff: Filters, loc: LatLng?, sort: Sort, limit: Int, corrected: Boolean = false): Found {
         val effSort = order(an, loc, sort)
         val expired = kashrut.expiredIn(ff.kosher)
         val phrase = an.phrase.joinToString(" ")
@@ -341,6 +341,18 @@ class Engine(private val db: SqlSource, val catalog: Catalog, val th: Thesaurus,
         }
         var cands = retrieve(an.groups, ff, loc, effSort, limit)
         var fuzzy = false
+        if (!corrected) {
+            // a word that exists nowhere and is one step away from a known concept: "מסעדא" is searched as "מסעדה"
+            val seen = cands.fold(0L) { m, c -> m or c.mask }
+            val fixed = HashMap<String, String>()
+            for (g in an.groups) if (g.catIds.isEmpty() && g.alts.none { (seen shr it.bit) and 1L == 1L })
+                for (t in g.tokens) repair(t.raw).firstOrNull { key -> th.concepts.any { c -> c.cats.isNotEmpty() && listOf(key) in c.trigKeys } }?.let { fixed[t.raw] = it }
+            if (fixed.isNotEmpty()) {
+                val again = analyzer.analyze(an.phrase.joinToString(" ") { fixed[it] ?: it }, allowCity = false, allowPhone = false)
+                val r = find(again, ff, loc, effSort, limit, corrected = true)
+                if (r.hits.isNotEmpty()) return Found(r.hits, r.limited, r.complete, true)
+            }
+        }
         val complete = cands.any { it.c == an.groups.size }
         val weak = !complete || cands.size < 5
         if (an.groups.any { g -> g.tokens.any { it.fuzzyOk } }) {

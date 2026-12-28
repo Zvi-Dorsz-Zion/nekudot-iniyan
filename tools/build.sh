@@ -2,7 +2,7 @@
 # Builds the signed APK using ONLY the supplied toolchain jars (aapt2, Kotlin 1.9.22 compiler + stdlib + trove4j, android.jar, R8/D8).
 # Extra tools that the jars do not contain: a JDK (jar/keytool), zipalign + apksigner (Ubuntu build-tools) and the
 # JetBrains annotations jar that the Kotlin compiler JVM itself needs on its classpath.
-#   usage: sh tools/build.sh   (prepares app/assets/poi.db from database/poi.db.zip)
+#   usage: sh tools/build.sh   (downloads and verifies the database, see database/data.json)
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 UP=${UPLOADS:-/mnt/user-data/uploads}
@@ -15,13 +15,13 @@ AAPT2_JAR=$UP/aapt2-8_2_0-10154469-linux.jar
 ANN=${ANNOTATIONS_JAR:-/usr/share/java/org.jetbrains.annotations-java8.jar}
 mkdir -p "$ROOT/build"
 B=$(mktemp -d "$ROOT/build/apk.XXXXXX")
-VERSION_NAME=${VERSION_NAME:-1.1.5}
-VERSION_CODE=${VERSION_CODE:-7}
+VERSION_NAME=${VERSION_NAME:-1.1.6}
+VERSION_CODE=${VERSION_CODE:-8}
 mkdir -p "$B/tools" "$B/classes" "$B/dex"
 
 echo "== 0. assets: version stamp of the data database"
-test -s "$ROOT/app/assets/db_version.txt"
-python3 "$ROOT/tools/prepare_db.py"
+python3 "$ROOT/tools/prepare_db.py" --assets
+XZ=${XZ_JAR:?Set XZ_JAR to xz-1.9.jar (org.tukaani:xz)}
 
 echo "== 1. aapt2 (from the supplied jar)"
 unzip -o -q "$AAPT2_JAR" aapt2 -d "$B/tools" && chmod +x "$B/tools/aapt2"
@@ -32,12 +32,12 @@ unzip -o -q "$AAPT2_JAR" aapt2 -d "$B/tools" && chmod +x "$B/tools/aapt2"
 
 echo "== 2. Kotlin 1.9.22 compiler (from the supplied jars)"
 java -Xmx2g -Xss8m -cp "$KCOMP:$STDLIB:$TROVE:$ANN" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 1.8 \
-    -Xno-param-assertions -Xno-call-assertions -Xno-receiver-assertions -cp "$ANDROID_JAR:$STDLIB" -d "$B/classes" \
+    -Xno-param-assertions -Xno-call-assertions -Xno-receiver-assertions -cp "$ANDROID_JAR:$STDLIB:$XZ" -d "$B/classes" \
     "$ROOT"/app/src/core/*.kt "$ROOT"/app/src/android/*.kt
 ( cd "$B/classes" && jar cf ../classes.jar . )
 
 echo "== 3. D8 (inside the supplied r8lib.jar)"
-java -cp "$R8" com.android.tools.r8.D8 --release --min-api 19 --lib "$ANDROID_JAR" --output "$B/dex" "$B/classes.jar" "$STDLIB"
+java -cp "$R8" com.android.tools.r8.D8 --release --min-api 19 --lib "$ANDROID_JAR" --output "$B/dex" "$B/classes.jar" "$STDLIB" "$XZ"
 ls -la "$B/dex"
 
 echo "== 4. pack + zipalign + sign"

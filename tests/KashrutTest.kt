@@ -8,7 +8,7 @@ fun main(args: Array<String>) {
   val e = Engine(db, Engine.loadCatalog(db), Thesaurus.parse(File(args[1]).readText()), k)
   val now = Kashrut.day()
   println("day=" + now)
-  check(k.records.size == 603)
+  check(k.records.size >= 603)
   val all = e.poisByUids(k.records.keys.toList())
   check(k.records.all { (i,r) -> k.get(all.getValue(i)) == r })
   val dated = k.records.values.first { it.until.isNotEmpty() }

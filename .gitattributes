@@ -2,3 +2,11 @@
 /gradlew.bat text eol=crlf
 /gradle/wrapper/gradle-wrapper.jar binary
 *.sh text eol=lf
+*.tsv text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+/app/assets/** text eol=lf
+*.ttf binary
+*.gz binary
+*.png binary

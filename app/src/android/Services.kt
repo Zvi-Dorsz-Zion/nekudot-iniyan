@@ -229,7 +229,8 @@ object DbInstaller {
         if (dest.exists() && (expected == 0L || dest.length() == expected)) return dest
         ctx.filesDir.listFiles()?.forEach { if (it.name.startsWith("poi_")) it.delete() }
         val tmp = File(ctx.filesDir, "$name.tmp")
-        ctx.assets.open("poi.db").use { input ->
+        // the database travels as .xz; 8 MB dictionary, so it also unpacks on old phones
+        org.tukaani.xz.XZInputStream(ctx.assets.open("poi.db.xz").buffered(64 * 1024), 32 * 1024).use { input ->
             tmp.outputStream().use { out ->
                 val buf = ByteArray(256 * 1024)
                 var total = 0L

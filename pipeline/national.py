@@ -161,10 +161,12 @@ class Directory:
         self.phones=collections.defaultdict(list)
         self.records=[]
         self.ids=set()
-        self.addresses=set()
+        self.addresses={}
+        self.match=None                     # the existing record that made add() refuse the last one
 
     def add(self,r):
         B._prep(r)
+        self.match=None
         city=r['city']
         x,y=r['lat'],r['lng']
         k=key(r['name'])
@@ -173,31 +175,38 @@ class Directory:
         cx,cy=cell(x,y)
         if r['origin']!='base':
             if not k or r['src_id'][:12] in self.ids: return 'uid'
-            if a and (city,k,a) in self.addresses:return 'address'
+            if a and (city,k,a) in self.addresses:
+                self.match=self.addresses[city,k,a]
+                return 'address'
             for phone in phones:
                 for o in self.phones.get(phone,()):
+                    self.match=o
                     d=dist_m(x,y,o['lat'],o['lng'])
                     if d<160 and (k==o['k'] or not a or not o['addr'] or B.name_sim(r,o)>=.34):return 'phone'
                     if city==o['city'] and (k==o['k'] or B.name_sim(r,o)>=.55) and (d<550 or not a or not o['addr']):
                         return 'phone'
             for o in self.names.get((city,k),()):
-                if dist_m(x,y,o['lat'],o['lng'])<300:return 'name'
+                if dist_m(x,y,o['lat'],o['lng'])<300:
+                    self.match=o
+                    return 'name'
             for i in range(cx-1,cx+2):
                 for j in range(cy-1,cy+2):
                     for o in self.grid.get((i,j),()):
                         d=dist_m(x,y,o['lat'],o['lng'])
                         if d>125:continue
+                        self.match=o
                         if k==o['k'] or k==o.get('altkey') or (r['alt'] and key(r['alt'])==o['k']):return 'near_name'
                         if r['origin'] in ('bank','garage','fuel') and o['cat']==r['cat']:return 'near_official'
                         if d<95 and B.name_sim(r,o)>=.58:return 'similar'
                         if d<60 and min(len(k),len(o['k']))>=4 and (k in o['k'] or o['k'] in k):return 'contained'
                         if o['cat']==r['cat'] and (d<12 or (a and a==o['addrkey'])) and H.has_hebrew(r['name'])!=H.has_hebrew(o['name']):return 'translation'
+        self.match=None
         r.update(k=k,addrkey=a,altkey=key(r['alt']))
         self.ids.add(r['src_id'][:12])
         self.grid[cx,cy].append(r)
         self.names[city,k].append(r)
         if a:
-            self.addresses.add((city,k,a))
+            self.addresses.setdefault((city,k,a),r)
             if any(t.isdigit() for t in a): addr_grid[city,a].append((x,y))
         for phone in phones:self.phones[phone].append(r)
         self.records.append(r)

@@ -14,6 +14,8 @@
 *.pem
 *.idsig
 *.db
+*.db.xz
+*.db.xz.part
 *.sqlite
 __pycache__/
 tests/golden.tsv

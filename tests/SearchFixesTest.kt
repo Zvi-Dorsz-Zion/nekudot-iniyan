@@ -32,6 +32,8 @@ fun main(args: Array<String>) {
         find("תחנת דלק יעד").let { r -> ok("תחנת דלק יעד", r.hits.take(1).any { "יעד" in it.poi.name }, r) }
         find("גן ילדים ניצן").let { r -> ok("גן ילדים ניצן", r.hits.take(3).any { it.poi.name == "גן ילדים ניצן" }, r) }
         for (q in listOf("770", "365")) find(q).let { r -> ok(q, r.hits.size > 3 && r.hits.take(3).all { q in it.poi.name }, r) }
+        ok("a local number that starts with 972", Phones.canonical("9723000") == "9723000" && Phones.canonical("972-3-9723000") == "039723000" && Phones.canonical("+97239723000") == "039723000")
+        find("מסעדא").let { r -> ok("מסעדא", r.hits.take(5).all { cn(it.poi) == "מסעדות" }, r) }
         find("סעיד חלבי").let { r -> ok("סעיד חלבי", r.hits.first().poi.name == "סעיד חלבי", r) }
         find("מכון כשרות").let { r -> ok("מכון כשרות is not a food filter", r.hits.isNotEmpty() && e.kosherOf("מכון כשרות", Filters()).second == KosherFilter(), r) }
         ok("פיצה כשרה בני ברק stays a kosher filter", e.kosherOf("פיצה כשרה בני ברק", Filters()).second.active && find("פיצה כשרה בני ברק").hits.all { h -> e.kashrut.get(h.poi) != null })

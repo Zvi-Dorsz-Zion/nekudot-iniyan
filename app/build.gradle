@@ -6,32 +6,46 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
-// Only generated files go into the APK. A local database from the shell
-// build can coexist with this checkout without affecting the Gradle build.
+// Version of the app. The monthly release raises it with -PappVersionCode / -PappVersionName.
+def appVersionCode = (findProperty('appVersionCode') ?: '8') as Integer
+def appVersionName = findProperty('appVersionName') ?: '1.1.6'
+
+// The database is not kept in Git. database/data.json says which release file belongs to this checkout and what its SHA-256 is.
+// A file that is already in database/ (for example from pipeline/update.py) is used as long as it matches.
 def bundledAssets = layout.buildDirectory.dir('generated/offlineAssets')
-def dataReport = rootProject.file('reports/1.1.2.json')
-def dataZip = rootProject.file('database/poi.db.zip')
-def prepareOfflineAssets = tasks.register('prepareOfflineAssets', Sync) {
-    inputs.files(dataZip, dataReport)
-    from('assets') {
-        include 'db_version.txt', 'thesaurus.txt', 'kashrut.tsv', 'fonts/**', 'licenses/**'
+def dataInfo = rootProject.file('database/data.json')
+def dataFile = rootProject.file('database/poi.db.xz')
+def sha256 = { File f ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    f.eachByte(1024 * 1024) { byte[] chunk, int count -> digest.update(chunk, 0, count) }
+    digest.digest().encodeHex().toString()
+}
+def fetchDatabase = tasks.register('fetchDatabase') {
+    inputs.file(dataInfo)
+    outputs.file(dataFile)
+    outputs.upToDateWhen { dataFile.isFile() && sha256(dataFile) == new JsonSlurper().parse(dataInfo, 'UTF-8').xz_sha256 }
+    doLast {
+        def info = new JsonSlurper().parse(dataInfo, 'UTF-8')
+        if (!dataFile.isFile()) {
+            def part = new File(dataFile.parentFile, 'poi.db.xz.part')
+            new URL(info.url).withInputStream { input -> part.withOutputStream { it << input } }
+            if (sha256(part) != info.xz_sha256) { part.delete(); throw new GradleException('SHA-256 mismatch for ' + info.url) }
+            if (!part.renameTo(dataFile)) throw new GradleException('Cannot write ' + dataFile)
+        }
+        if (sha256(dataFile) != info.xz_sha256) throw new GradleException('database/poi.db.xz does not match database/data.json. Nothing was replaced.')
     }
-    from(zipTree(dataZip)) { include 'poi.db' }
+}
+def prepareOfflineAssets = tasks.register('prepareOfflineAssets', Sync) {
+    dependsOn fetchDatabase
+    from('assets') {
+        include 'thesaurus.txt', 'kashrut.tsv', 'fonts/**', 'licenses/**'
+    }
+    from(dataFile)
     into bundledAssets
     duplicatesStrategy = DuplicatesStrategy.FAIL
-
+    inputs.file(dataInfo)
     doLast {
-        def db = new File(destinationDir, 'poi.db')
-        def stamp = new File(destinationDir, 'db_version.txt').getText('UTF-8').trim()
-        def expected = new JsonSlurper().parse(dataReport, 'UTF-8')
-        if (!db.isFile() || !stamp.endsWith("-${expected.places}|${db.length()}")) {
-            throw new GradleException('poi.db does not match db_version.txt or the data report')
-        }
-        def digest = MessageDigest.getInstance('SHA-256')
-        db.eachByte(1024 * 1024) { byte[] chunk, int count -> digest.update(chunk, 0, count) }
-        if (digest.digest().encodeHex().toString() != expected.sha256) {
-            throw new GradleException('SHA-256 mismatch for database/poi.db.zip member poi.db')
-        }
+        new File(destinationDir, 'db_version.txt').setText(new JsonSlurper().parse(dataInfo, 'UTF-8').stamp, 'UTF-8')
     }
 }
 
@@ -42,8 +56,8 @@ android {
         applicationId = 'il.nekudot.guide'
         minSdk = 19
         targetSdk = 34
-        versionCode = 7
-        versionName = '1.1.5'
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
     sourceSets {
         main {
@@ -53,7 +67,29 @@ android {
             assets.srcDirs = [bundledAssets]
         }
     }
+    androidResources {
+        noCompress += 'xz'
+    }
+    // Signing details come only from the environment. Without them the release build stays unsigned.
+    signingConfigs {
+        if (System.getenv('KEYSTORE')) {
+            release {
+                storeFile = file(System.getenv('KEYSTORE'))
+                storePassword = System.getenv('STORE_PASS')
+                keyAlias = System.getenv('KEY_ALIAS')
+                keyPassword = System.getenv('KEY_PASS')
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
     buildTypes {
+        release {
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig = signingConfigs.findByName('release')
+        }
         debug {
             applicationIdSuffix = '.debug'
             versionNameSuffix = '-debug'
@@ -69,6 +105,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
     }
+}
+
+dependencies {
+    implementation 'org.tukaani:xz:1.9'
 }
 
 tasks.named('preBuild').configure { dependsOn prepareOfflineAssets }

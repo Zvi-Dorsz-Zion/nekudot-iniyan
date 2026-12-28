@@ -15,11 +15,12 @@ object Phones {
     }
 
     /** national digits for matching (972 / +972 / 00972 -> leading 0), non-digits dropped */
+    /** without a plus, 972 is a country code only in a full number: 972-3-1234567, but not in the local number 972-3000 */
     fun canonical(q: String): String {
         val plus = q.trim().startsWith("+")
         var d = q.filter { it in '0'..'9' }
         if (d.startsWith("00972")) d = "0" + d.substring(5).trimStart('0').let { it }
-        else if ((plus || d.length >= 5) && d.startsWith("972")) d = "0" + d.substring(3).trimStart('0')
+        else if ((plus || d.length >= 11) && d.startsWith("972")) d = "0" + d.substring(3).trimStart('0')
         return d
     }
 

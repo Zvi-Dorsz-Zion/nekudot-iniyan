@@ -19,7 +19,7 @@ import cities as C, taxonomy as T, phones as P, hebrew_text as H, thesaurus as T
 DB_VERSION = 3
 CLAT, CLNG = 0.0012, 0.0014                       # ~130 m grid cells
 SRC_LABEL = {'overture': 'Overture Maps', 'osm': 'OpenStreetMap', 'foursquare': 'Foursquare', 'datagov': 'data.gov.il',
-             'wikidata': 'Wikidata', 'muni_tlv': 'עיריית תל אביב-יפו', 'factory': 'מאגר מפעלים',
+             'wikidata': 'Wikidata', 'muni_tlv': 'עיריית תל אביב-יפו', 'muni_jlm': 'עיריית ירושלים', 'muni_net': 'עיריית נתניה', 'muni_ks': 'עיריית כפר סבא', 'factory': 'מאגר מפעלים',
              'edu_kindergartens': 'משרד החינוך – גנים', 'edu_schools': 'משרד החינוך – בתי ספר', 'bank_branches': 'סניפי בנקים',
              'gas_stations': 'מאגר תחנות דלק', 'tourist_information': 'מידע תיירים'}
 REGION = {'בני ברק': 'מרכז', 'פתח תקווה': 'מרכז', 'אלעד': 'מרכז', 'לוד': 'מרכז', 'כפר חב"ד': 'מרכז', 'מודיעין עילית': 'מרכז',

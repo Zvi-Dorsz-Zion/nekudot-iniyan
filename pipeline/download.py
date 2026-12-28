@@ -6,7 +6,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
-root = Path(sys.argv[1] if len(sys.argv) > 1 else 'data')
+tables_only = '--tables-only' in sys.argv          # just the government tables, for the monthly update
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+root = Path(args[0] if args else 'data')
 root.mkdir(parents=True, exist_ok=True)
 for filename, resource in {
     'cbs.json':'d47a54ff-87f0-44b3-b33a-f284c0c38e5a',
@@ -23,7 +25,7 @@ for filename, resource in {
     if len(result['records']) != result['total']: raise ValueError('Incomplete dataset: '+filename)
     with target.open('xb') as stream: stream.write(raw)
 
-for filename, url, digest in [
+for filename, url, digest in [] if tables_only else [
     ('israel_directory.db','https://github.com/jcool-j/PocketIL/releases/download/data-2026-12/israel_directory.db',
      '826bf75390ce6310cbb14cdd259f50cfa2b25ccc96deb7abadb9ae44b2218b8f'),
     ('mapsi.db','https://github.com/MeiriZon/mapsi-data/releases/download/v1/mapsi.sqlite',
