@@ -83,9 +83,6 @@ jobs:
       - name: בניית האפליקציה
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          STORE_PASS: ${{ secrets.STORE_PASS }}
-          KEY_PASS: ${{ secrets.KEY_PASS }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           mkdir -p out
           if [ -n "$KEYSTORE_BASE64" ]; then

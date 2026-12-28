@@ -45,8 +45,8 @@ python3 "$ROOT/tools/pack_apk.py" "$B/base.apk" "$B/unaligned.apk" "$B"/dex/clas
 zipalign -f -p 4 "$B/unaligned.apk" "$B/aligned.apk"
 
 : "${KEYSTORE:?Set KEYSTORE to a keystore outside the repository}"
-: "${STORE_PASS:?Set STORE_PASS in the local environment}"
-: "${KEY_PASS:?Set KEY_PASS in the local environment}"
+# The project key has no password. Set STORE_PASS and KEY_PASS only for a key that has one.
+export STORE_PASS="${STORE_PASS:-}" KEY_PASS="${KEY_PASS:-}"
 OUT="$ROOT/nekudot-iniyan-$VERSION_NAME.apk"
 test ! -e "$OUT" || exit 1
 apksigner sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks "$KEYSTORE" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out "$OUT" "$B/aligned.apk"

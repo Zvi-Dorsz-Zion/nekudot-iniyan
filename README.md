@@ -79,7 +79,7 @@
 * שינוי חריג בהיקפו עוצר את התהליך לפני בניית המהדורה.
 * החלטות ידניות נשמרות ב־[`pipeline/manual`](pipeline/manual) וחלות בכל עדכון: `merges.tsv` לאיחוד רשומות, `edits.tsv` לתיקון פרט, `removals.tsv` להסרה ו־`additions.tsv` להוספה.
 
-כדי שהאפליקציה תיחתם בתהליך יש להגדיר ב־Settings → Secrets and variables → Actions את `KEYSTORE_BASE64`, ‏`STORE_PASS`, ‏`KEY_PASS` ו־`KEY_ALIAS`. בלעדיהם נוצר קובץ לא חתום.
+כדי שהאפליקציה תיחתם בתהליך יש להגדיר ב־Settings → Secrets and variables → Actions את הסוד `KEYSTORE_BASE64`, קובץ המפתח בקידוד Base64. למפתח אין סיסמה, ולכן לא נדרש סוד נוסף. בלעדיו נוצר קובץ לא חתום.
 
 ## כיצד הורחב המאגר
 
@@ -147,7 +147,7 @@
 
 ### בנייה חלופית בסקריפט Linux
 
-סקריפט הבנייה מיועד ל־Linux. נדרשים Python 3.10 ומעלה עם SQLite התומך ב־FTS4, ‏JDK 17, ‏`unzip`, ‏`apksigner` ו־`zipalign`. הגדירו את `UPLOADS` לתיקייה עם קובצי Android ו־Kotlin בשמות המפורטים בראש [סקריפט הבנייה](tools/build.sh), את `XZ_JAR` לקובץ `xz-1.9.jar`, ואת `ANNOTATIONS_JAR` לנתיב קובץ ההערות של JetBrains. לחתימה הגדירו את `KEYSTORE`, ‏`STORE_PASS` ו־`KEY_PASS` בסביבה המקומית. השתמשו במפתח משלכם ושמרו אותו ואת הסיסמאות מחוץ למאגר.
+סקריפט הבנייה מיועד ל־Linux. נדרשים Python 3.10 ומעלה עם SQLite התומך ב־FTS4, ‏JDK 17, ‏`unzip`, ‏`apksigner` ו־`zipalign`. הגדירו את `UPLOADS` לתיקייה עם קובצי Android ו־Kotlin בשמות המפורטים בראש [סקריפט הבנייה](tools/build.sh), את `XZ_JAR` לקובץ `xz-1.9.jar`, ואת `ANNOTATIONS_JAR` לנתיב קובץ ההערות של JetBrains. לחתימה הגדירו את `KEYSTORE` בסביבה המקומית, ואם למפתח יש סיסמה גם את `STORE_PASS` ו־`KEY_PASS`. השתמשו במפתח משלכם ושמרו אותו מחוץ למאגר.
 
 לאחר הגדרת הכלים והחתימה, הריצו משורש הפרויקט
 

@@ -70,14 +70,15 @@ android {
     androidResources {
         noCompress += 'xz'
     }
-    // Signing details come only from the environment. Without them the release build stays unsigned.
+    // The signing key comes only from the environment (KEYSTORE). Without it the release build stays unsigned.
+    // The project key has no password. STORE_PASS, KEY_PASS and KEY_ALIAS are only needed for a different key.
     signingConfigs {
         if (System.getenv('KEYSTORE')) {
             release {
                 storeFile = file(System.getenv('KEYSTORE'))
-                storePassword = System.getenv('STORE_PASS')
-                keyAlias = System.getenv('KEY_ALIAS')
-                keyPassword = System.getenv('KEY_PASS')
+                storePassword = System.getenv('STORE_PASS') ?: ''
+                keyAlias = System.getenv('KEY_ALIAS') ?: 'nekudot'
+                keyPassword = System.getenv('KEY_PASS') ?: ''
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
