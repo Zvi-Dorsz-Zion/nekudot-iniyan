@@ -4,9 +4,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-data class KosherFilter(val dated: Boolean = false, val level: String = "", val type: String = "", val source: String = "", val body: String = "") {
+/** [dated] = a certificate with a published date that has not passed. [orExpired] = also keep the ones whose date did pass (shown last and marked). */
+data class KosherFilter(val dated: Boolean = false, val level: String = "", val type: String = "", val source: String = "", val body: String = "",
+                        val orExpired: Boolean = false) {
     val active get() = dated || level.isNotEmpty() || type.isNotEmpty() || body.isNotEmpty() || source.isNotEmpty()
-    fun summary() = listOf(if (dated) "תאריך תוקף שטרם חלף" else "", level, type, body, source).filter { it.isNotEmpty() }.joinToString(" · ")
+    fun summary() = listOf(if (dated && orExpired) "כשרות לפי רישום" else if (dated) "תאריך תוקף שטרם חלף" else "", level, type, body, source).filter { it.isNotEmpty() }.joinToString(" · ")
 }
 
 data class Listing(val id: Int, val uid: Long, val source: String, val level: String, val types: List<String>,
@@ -18,35 +20,46 @@ data class Listing(val id: Int, val uid: Long, val source: String, val level: St
     fun entries() = listOfNotNull(this, supplement)
     fun matches(f: KosherFilter, day: String): Boolean =
         matchesSingle(f,day) || supplement?.matchesSingle(f,day) == true
+    /** the published date has passed for every listing of this business */
+    fun expired(day: String): Boolean = entries().map { it.until }.filter { it.isNotEmpty() }.let { d -> d.isNotEmpty() && d.all { day > it } }
+    /** short text for a result row */
+    fun note(day: String): String =
+        if (!expired(day)) "פרטי כשרות בכרטיס" else {
+            val which = (entries().map { it.body } + entries().map { it.description() }).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+            "הייתה כשרות" + (if (which.isEmpty()) "" else " ($which)") + ", פג התוקף בתאריך " + Kashrut.display(entries().maxOf { it.until })
+        }
     fun status(day: String) = when {
         day < checked -> "יש לבדוק את תאריך המכשיר"
         until.isEmpty() -> "לא פורסם תאריך תוקף במידע שנאסף"
-        day > until -> "תוקף התעודה ברשומה פג"
+        day > until -> "הייתה כשרות, פג התוקף בתאריך"
         else -> "לפי הרשומה, התוקף עד"
     }
     private fun matchesSingle(f: KosherFilter, day: String): Boolean =
-        day >= checked && (if (until.isEmpty()) !f.dated else day <= until) &&
+        day >= checked && (!f.dated || (until.isNotEmpty() && (f.orExpired || day <= until))) &&
         (f.body.isEmpty() || f.body in agencies) && (f.source.isEmpty() || f.source == source) && (f.level.isEmpty() || f.level == level) &&
         (f.type.isEmpty() || f.type in types)
     fun description() = listOf(level, types.joinToString(" / ")).filter { it.isNotEmpty() }.joinToString(" · ")
 }
 
-class Kashrut(val records: Map<Int, Listing> = emptyMap()) {
+/** records are keyed by the permanent uid of the business, so they survive a rebuild of the database */
+class Kashrut(val records: Map<Long, Listing> = emptyMap()) {
     private val listings = records.values.flatMap { it.entries() }
     val sources = listings.map { it.source }.filter { it.isNotBlank() }.distinct().sorted()
     val bodies = listings.flatMap { it.agencies }.distinct().sorted()
     private val named = bodies.filter { it.startsWith("בד״ץ ") }.sortedByDescending { it.length }
     companion object {
+        /** id of the food group in the category table */
+        const val FOOD = 1
         fun day() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         fun display(s: String) = s.split("-").reversed().joinToString(".")
         fun parse(text: String): Kashrut {
-            val data = HashMap<Int, Listing>()
+            val data = HashMap<Long, Listing>()
             for (line in text.lineSequence().filter { it.isNotBlank() }) {
                 val a = line.split('\t')
                 require(a.size == 9 && (a[8].startsWith("https://") || (a[2].isEmpty() && a[8].isEmpty() && a[7].isNotBlank() && a[5].isEmpty())))
                 val entry = Listing(a[0].toInt(), a[1].toLong(), a[2], a[3], a[4].split(",").filter { it.isNotBlank() }, a[5], a[6], a[7], a[8])
-                val previous = data[entry.id]
-                data[entry.id] = if (previous == null) entry else {
+                val previous = data[entry.uid]
+                data[entry.uid] = if (previous == null) entry else {
                     require(previous.uid == entry.uid && previous.supplement == null && entry.source.isEmpty() && previous.source != entry.source)
                     previous.copy(supplement = entry)
                 }
@@ -54,13 +67,19 @@ class Kashrut(val records: Map<Int, Listing> = emptyMap()) {
             return Kashrut(data)
         }
     }
-    fun get(p: Poi) = records[p.id]?.takeIf { it.uid == p.uid && p.grpId == 1 }
+    fun get(p: Poi) = records[p.uid]?.takeIf { p.grpId == FOOD }
     fun condition(f: KosherFilter): String {
         if (!f.active) return ""
         val now = day()
         val ids = records.values.filter { it.matches(f, now) }
         if (ids.isEmpty()) return " AND 0=1"
-        return " AND p.grp_id=1 AND p.id IN (" + ids.joinToString(",") { it.id.toString() } + ")"
+        return " AND p.grp_id=$FOOD AND p.uid IN (" + ids.joinToString(",") { it.uid.toString() } + ")"
+    }
+    /** uids that match only because their certificate already ended */
+    fun expiredIn(f: KosherFilter): Set<Long> {
+        if (!f.active) return emptySet()
+        val now = day()
+        return records.values.filter { it.matches(f, now) && it.expired(now) }.map { it.uid }.toHashSet()
     }
     fun interpret(q: String, initial: KosherFilter): Pair<String,KosherFilter> {
         if (records.isEmpty()) return q to initial
@@ -82,11 +101,11 @@ class Kashrut(val records: Map<Int, Listing> = emptyMap()) {
         val words = cleaned.trim().split(Regex("\\s+"))
         val rest = words.filter { w ->
             when (w) {
-                "מהדרין","למהדרין" -> f = f.copy(level="מהדרין", dated=true)
-                "כשר","כשרה","כשרות" -> f = f.copy(dated=true)
-                "בשרי","בשרית" -> f = f.copy(type="בשרי", dated=true)
-                "חלבי","חלבית" -> f = f.copy(type="חלבי", dated=true)
-                "פרווה","פרוה" -> f = f.copy(type="פרווה", dated=true)
+                "מהדרין","למהדרין" -> f = f.copy(level="מהדרין", dated=true, orExpired=true)
+                "כשר","כשרה","כשרות","כשרים" -> f = f.copy(dated=true, orExpired=true)
+                "בשרי","בשרית" -> f = f.copy(type="בשרי", dated=true, orExpired=true)
+                "חלבי","חלבית" -> f = f.copy(type="חלבי", dated=true, orExpired=true)
+                "פרווה","פרוה" -> f = f.copy(type="פרווה", dated=true, orExpired=true)
                 else -> return@filter true
             }
             false

@@ -12,6 +12,9 @@ class Thesaurus(
     val aliases: List<Pair<List<String>, String>>, val concepts: List<Concept>
 ) {
     companion object {
+        /** "אנגלית" must not be cut to "אנגל", which is a different word (and a bakery). The full word still matches itself. */
+        private fun triggerKey(t: String) = if (t.length >= 5 && t.endsWith("ית")) t else Text.stemKey(t)
+
         fun parse(text: String): Thesaurus {
             val stop = HashSet<String>()
             val near = HashSet<String>()
@@ -26,7 +29,7 @@ class Thesaurus(
             var sug: String? = null
             fun flush() {
                 if (cid.isEmpty()) return
-                val keys = trig.map { ph -> Text.tokens(Text.normalize(ph)).map { Text.stemKey(it) } }.filter { it.isNotEmpty() }
+                val keys = trig.map { ph -> Text.tokens(Text.normalize(ph)).map { triggerKey(it) } }.filter { it.isNotEmpty() }
                 val words = LinkedHashSet<String>()
                 for (w in exp) { val n = Text.normalize(w); if (n.isNotEmpty() && ' ' !in n) words.add(n) }
                 for (ph in trig) { val n = Text.normalize(ph); if (n.isNotEmpty() && ' ' !in n) words.add(n) }

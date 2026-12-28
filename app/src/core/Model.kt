@@ -34,7 +34,9 @@ class Hit(val poi: Poi, val score: Double, val distM: Double)
 
 class Interpretation(
     val cityId: Int, val cityName: String?, val catNames: List<String>, val nearMe: Boolean, val phone: String?,
-    val fuzzy: Boolean, val tokens: List<String>
+    val fuzzy: Boolean, val tokens: List<String>,
+    /** "near me" was asked for but the position is unknown */
+    val needsLocation: Boolean = false
 )
 
 class SearchResult(val hits: List<Hit>, val limited: Boolean, val interpretation: Interpretation, val ms: Long)

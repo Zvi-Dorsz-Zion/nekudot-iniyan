@@ -35,7 +35,7 @@ fun main(args: Array<String>) {
     h = top("בית כנס בני ברק", 8); check("partial word + city", h.all { it.cityId == bb.id && cn(it) == "בתי כנסת" }) { h.joinToString { it.name + "/" + cn(it) } }
     h = top("פיצ", 6); check("prefix פיצ", h.count { cn(it) == "פיצריות" } >= 5) { h.joinToString { it.name + "/" + cn(it) } }
     println("-- phone numbers in any format")
-    val rows = db.query("SELECT p.id, ph.num, ph.disp FROM phone ph JOIN poi p ON p.id = ph.poi_id WHERE ph.kind = 2 AND ph.ord = 0 ORDER BY p.id LIMIT 40 OFFSET 1000", emptyArray())
+    val rows = db.query("SELECT p.id, ph.num, ph.num FROM phone ph JOIN poi p ON p.id = ph.k / 64 WHERE ph.kind = 2 AND ph.k % 64 = 0 ORDER BY p.id LIMIT 40 OFFSET 1000", emptyArray())
     var okPhone = 0
     for (r in rows) {
         val id = r[0]!!.toInt(); val num = r[1]!!; val disp = r[2]!!

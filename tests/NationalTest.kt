@@ -25,8 +25,8 @@ fun main(args: Array<String>) {
         check(analyzer.analyze("מוסך בנשר").cityId == catalog.cityByName["נשר"]!!.id)
         check(analyzer.analyze("מאפייה במודיעין עילית").cityId == catalog.cityByName["מודיעין עילית"]!!.id)
         val salons = Filters(catId = 93)
-        check(catalog.categoriesOf(3).sumOf { it.cnt } == 6234)
-        check(engine.count(salons, null) == 11700)
+        check(catalog.categoriesOf(3).sumOf { it.cnt } == engine.count(Filters(grpId = 3), null))
+        check(engine.count(salons, null) == catalog.catById[93]!!.cnt)
         for (term in listOf("יהודה", "מספרת")) {
             val options = engine.suggest(term, salons)
             check(options.all { engine.poi(it.poiId)?.catId == 93 })

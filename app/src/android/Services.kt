@@ -81,6 +81,13 @@ class UserStore(ctx: Context) : SQLiteOpenHelper(ctx, "user.db", null, 1) {
         } finally { c.close() }
     }
 
+    /** a favourite whose business was merged keeps pointing at the business that replaced it */
+    fun follow(moved: Map<Long, Long>) {
+        for ((old, new) in moved) try {
+            writableDatabase.execSQL("UPDATE OR REPLACE fav SET uid=? WHERE uid=?", arrayOf<Any?>(new, old))
+        } catch (t: Throwable) {}
+    }
+
     fun isFav(uid: Long): Boolean = synchronized(favSet) { favSet.contains(uid) }
     fun favCount(): Int = synchronized(favSet) { favSet.size }
 
@@ -192,9 +199,12 @@ object App {
             il.nekudot.core.Kashrut.parse(it.readText())
         }
         val base = Engine(sql, catalog, th)
-        val places = base.poisByIds(directory.records.keys.toList())
-        val linked = directory.records.filter { (id, entry) ->
-            places[id]?.let { directory.get(it) == entry } == true
+        // a merged business hands its kashrut listing over to the one that replaced it
+        val places = base.poisByUids(directory.records.keys.toList())
+        val linked = HashMap<Long, il.nekudot.core.Listing>()
+        for ((uid, entry) in directory.records) {
+            val place = places[uid] ?: continue
+            if (place.grpId == il.nekudot.core.Kashrut.FOOD && (place.uid == uid || place.uid !in directory.records)) linked[place.uid] = entry.copy(uid = place.uid)
         }
         engine = Engine(sql, catalog, th, il.nekudot.core.Kashrut(linked))
         poiCount = engine.meta("poi_count")?.toIntOrNull() ?: 0
@@ -202,6 +212,7 @@ object App {
         attribution = engine.meta("attribution") ?: ""
         sources = engine.meta("sources") ?: ""
         dbVersion = engine.meta("db_version") ?: ""
+        user.follow(engine.aliases(user.favorites().map { it.uid }))
         user.load()
         ready = true
     }

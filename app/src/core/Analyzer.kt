@@ -16,10 +16,15 @@ class QGroup(val tokens: List<QTok>, val alts: MutableList<Alt>, val catIds: Set
 
 class Analysis(
     val groups: List<QGroup>, val cityId: Int, val nearMe: Boolean, val phone: String?,
-    val tokens: List<String>, val catNames: List<String>
+    val tokens: List<String>, val catNames: List<String>,
+    /** the city was guessed from a bare word that may also be a name ("אלעד", "עמנואל") */
+    val citySoft: Boolean = false,
+    /** the query without its city / near-me words */
+    val phrase: List<String> = tokens
 )
 
-class Catalog(val cats: List<Category>, val cities: List<City>) {
+class Catalog(val cats: List<Category>, val cities: List<City>, val subs: Map<Int, String> = emptyMap(), val sources: Map<Int, String> = emptyMap()) {
+    val subIds: Map<String, Int> = subs.entries.associate { it.value to it.key }
     val catById: Map<Int, Category> = cats.associateBy { it.id }
     val catByName: Map<String, Category> = cats.filter { !it.isGroup }.associateBy { it.name }
     val groups: List<Category> = cats.filter { it.isGroup }.sortedBy { it.ord }
@@ -30,8 +35,16 @@ class Catalog(val cats: List<Category>, val cities: List<City>) {
 
 /** Turns a free-text Hebrew query into groups of alternatives (words, stems, skeletons, concepts -> categories). */
 class Analyzer(private val cat: Catalog, private val th: Thesaurus) {
-    private val ambiguous = setOf("נשר", "מרכז", "חמד", "שלווה", "שחר", "אור", "גיל", "גילת", "אורה", "עוז", "חולדה", "תא", "אשל", "עופר", "אביב", "מגדל", "חצב", "נטע", "ידידיה", "גפנ", "בני", "אדמ", "להב", "אומנ", "רימונ", "סלע", "ברכה", "אחווה", "נועמ", "מצפה", "ארז", "חגור", "גזית", "גוננ", "גשר", "גבע", "שילה", "צור", "שקד")
+    private val ambiguous = setOf("אזור", "נשר", "מרכז", "חמד", "שלווה", "שחר", "אור", "גיל", "גילת", "אורה", "עוז", "חולדה", "תא", "בש", "רג", "כס", "אשל", "עופר", "אביב", "מגדל", "חצב", "נטע", "ידידיה", "גפנ", "בני", "אדמ", "להב", "אומנ", "רימונ", "סלע", "ברכה", "אחווה", "נועמ", "מצפה", "ארז", "חגור", "גזית", "גוננ", "גשר", "גבע", "שילה", "צור", "שקד")
     private val cityPhrases: List<Pair<List<String>, Int>>
+
+    companion object {
+        /** a one-word city that opens the query ("חיפה מוסך") is accepted only when it is a sizeable place */
+        private const val LEADING_CITY_MIN = 300
+        private val AREA = setOf("באזור", "באיזור", "בסביבה", "בסביבת")
+        private val AFTER_NEAR = setOf("אלי", "אליי", "אלינו", "עלי", "עליי", "שלי", "שלנו", "לי", "לנו")
+        private const val MARKS = "\"'\u05F3\u05F4\u2019\u201D\u201C\u2018"
+    }
 
     init {
         val list = ArrayList<Pair<List<String>, Int>>()
@@ -40,6 +53,9 @@ class Analyzer(private val cat: Catalog, private val th: Thesaurus) {
         for (c in cat.cities) {
             val aliases = when (c.name) {
                 "תל אביב-יפו" -> listOf("תל אביב", "תא", "תל אביב יפו", "יפו")
+                "באר שבע" -> listOf("בש", "באר שבא")
+                "רמת גן" -> listOf("רג")
+                "כפר סבא" -> listOf("כס")
                 "מודיעין-מכבים-רעות" -> listOf("מודיעין", "מודיעין מכבים רעות")
                 "ראשון לציון" -> listOf("ראשלצ")
                 "הרצליה" -> listOf("הרצלייה")
@@ -103,29 +119,57 @@ class Analyzer(private val cat: Catalog, private val th: Thesaurus) {
         }
     }
 
-    fun analyze(query: String): Analysis {
-        if (Phones.looksLikePhone(query)) return Analysis(emptyList(), 0, false, Phones.canonical(query), emptyList(), emptyList())
+    /** does some category concept appear in the query, leaving token [skip] out? */
+    private fun namesCategory(toks: List<String>, skip: Int): Boolean {
+        val keys = toks.indices.filter { it != skip }.map { directKeys(toks[it]) + strippedKeys(toks[it]) }
+        return th.concepts.any { c -> c.cats.isNotEmpty() && c.trigKeys.any { ph -> ph.all { k -> keys.any { k in it } } } }
+    }
+
+    /** tokens that were written as an abbreviation: ת"א, ב"ש */
+    private fun abbreviations(query: String, toks: List<String>): BooleanArray {
+        val marked = HashSet<String>()
+        for (w in query.split(Regex("\\s+"))) {
+            val inner = w.trim { !it.isLetterOrDigit() }
+            if (inner.any { it in MARKS }) Text.tokens(Text.normalize(inner)).singleOrNull()?.let { marked.add(it) }
+        }
+        return BooleanArray(toks.size) { toks[it].length <= 5 && toks[it] in marked }
+    }
+
+    fun analyze(query: String, allowCity: Boolean = true, allowPhone: Boolean = true): Analysis {
+        if (allowPhone && Phones.looksLikePhone(query)) return Analysis(emptyList(), 0, false, Phones.canonical(query), emptyList(), emptyList())
         val toks = Text.tokens(Text.normalize(query))
         val n = toks.size
         val used = BooleanArray(n)
         var cityId = 0
+        var near = false
+        var area = false
+        for (j in 0 until n) if (!used[j] && (toks[j] in th.near || toks[j] in AREA)) {
+            if (toks[j] in AREA) area = true else near = true
+            used[j] = true
+            if (j + 1 < n && toks[j + 1] in AFTER_NEAR) { used[j + 1] = true; near = true }
+        }
+        val abbr = abbreviations(query, toks)
+        var soft = false
         // Prefer the longest place phrase, then an explicit location or trailing city.
         var best = 0
         var start = 0
         var length = 0
-        for (i in toks.indices) for ((ph, id) in cityPhrases) {
-            if (i + ph.size > n || !matchPhrase(toks, i, ph)) continue
+        if (allowCity) for (i in toks.indices) for ((ph, id) in cityPhrases) {
+            if (i + ph.size > n || !matchPhrase(toks, i, ph) || (i until i + ph.size).any { used[it] }) continue
             val explicit = toks[i] == "ב" + ph[0]
-            if (cat.cityById[id]!!.tier > 2 && ph.size == 1 && !explicit) {
-                if (toks[i] != ph[0] || i + 1 != n) continue
-                if (ph[0] in ambiguous && (n == 1 || ph[0] in th.stop)) continue
+            val last = (i + ph.size until n).all { used[it] }
+            val city = cat.cityById[id]!!
+            if (city.tier > 2 && ph.size == 1 && !explicit) {
+                if (toks[i] != ph[0]) continue
+                if (!last && !abbr[i] && !(city.cnt >= LEADING_CITY_MIN && ph[0] !in ambiguous && namesCategory(toks, i))) continue
+                if (ph[0] in ambiguous && !abbr[i] && (n == 1 || ph[0] in th.stop)) continue
             }
-            val score = ph.size * 10 + (if (explicit) 4 else 0) + (if (i + ph.size == n) 2 else 0)
-            if (score > best) { cityId = id; best = score; start = i; length = ph.size }
+            val score = ph.size * 10 + (if (explicit) 4 else 0) + (if (last) 2 else 0)
+            if (score > best) { cityId = id; best = score; start = i; length = ph.size; soft = !explicit && !(abbr[i] && ph.size == 1) }
         }
         for (k in start until start + length) used[k] = true
-        var near = false
-        for (j in 0 until n) if (!used[j] && toks[j] in th.near) { near = true; used[j] = true }
+        if (area && cityId == 0) near = true          // "מסעדות באזור" = around me, "באזור ירושלים" = in Jerusalem
+        val phrase = toks.indices.filter { !used[it] }.map { toks[it] }
         val stopMark = BooleanArray(n)
         for (j in 0 until n) if (!used[j] && (toks[j] in th.stop || (toks[j].length == 1 && !Text.isDigits(toks[j])))) stopMark[j] = true
         var active = (0 until n).filter { !used[it] && !stopMark[it] }
@@ -216,6 +260,6 @@ class Analyzer(private val cat: Catalog, private val th: Thesaurus) {
         }
         var b = 0
         for (g in groups) for (a in g.alts) a.bit = b++
-        return Analysis(groups, cityId, near, null, toks, catNames)
+        return Analysis(groups, cityId, near, null, toks, catNames, soft, phrase)
     }
 }
