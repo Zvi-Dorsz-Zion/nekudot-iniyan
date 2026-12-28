@@ -7,8 +7,8 @@ plugins {
 }
 
 // Version of the app. The monthly release raises it with -PappVersionCode / -PappVersionName.
-def appVersionCode = (findProperty('appVersionCode') ?: '8') as Integer
-def appVersionName = findProperty('appVersionName') ?: '1.1.6'
+def appVersionCode = (findProperty('appVersionCode') ?: '9') as Integer
+def appVersionName = findProperty('appVersionName') ?: '1.1.7'
 
 // The database is not kept in Git. database/data.json says which release file belongs to this checkout and what its SHA-256 is.
 // A file that is already in database/ (for example from pipeline/update.py) is used as long as it matches.
